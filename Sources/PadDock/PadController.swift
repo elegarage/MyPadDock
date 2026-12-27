@@ -1,0 +1,161 @@
+import AppKit
+
+struct LogEntry: Identifiable {
+    let id = UUID()
+    let date = Date()
+    let text: String
+}
+
+/// Traduit les événements du Mac en ordres pour l'iPad.
+final class PadController: ObservableObject {
+    @Published private(set) var status = PadStatus.unknown
+    @Published private(set) var events: [LogEntry] = []
+    @Published private(set) var volumes = Volumes.mounted()
+
+    static let logFile = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Logs/PadDock.log")
+
+    private static let logDate: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        return formatter
+    }()
+
+    private let queue = DispatchQueue(label: "paddock.orders") // un seul ordre à la fois
+    private let lock = NSLock()
+    private var latestOrder = 0
+    private var checking = false
+    private let activity: NSObjectProtocol
+
+    init() {
+        Prefs.registerDefaults()
+        // Sans cela, macOS peut ralentir une app en arrière-plan et retarder les ordres.
+        activity = ProcessInfo.processInfo.beginActivity(
+            options: .userInitiatedAllowingIdleSystemSleep, reason: "Suivi du dock et de la veille")
+        observe(NSWorkspace.didMountNotification) { [weak self] in self?.volumeChanged($0, mounted: true) }
+        observe(NSWorkspace.didUnmountNotification) { [weak self] in self?.volumeChanged($0, mounted: false) }
+        observe(NSWorkspace.willSleepNotification) { [weak self] _ in self?.macWillSleep("Veille du Mac") }
+        observe(NSWorkspace.willPowerOffNotification) { [weak self] _ in self?.macWillSleep("Arrêt du Mac") }
+        observe(NSWorkspace.didWakeNotification) { [weak self] _ in self?.macDidWake() }
+
+        // Volume déjà là au lancement : aucun montage ne sera signalé.
+        if let volume = Prefs.currentVolume, Volumes.isMounted(volume) {
+            order(.wake, reason: "\(volume) déjà présent")
+        } else {
+            refresh()
+        }
+    }
+
+    private func observe(_ name: Notification.Name, _ action: @escaping (Notification) -> Void) {
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: name, object: nil, queue: .main, using: action)
+    }
+
+    // MARK: Événements du Mac
+
+    private func volumeChanged(_ note: Notification, mounted: Bool) {
+        volumes = Volumes.mounted()
+        guard let volume = Prefs.currentVolume,
+              let url = note.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL,
+              url.path == "/Volumes/\(volume)" else { return }
+        if mounted {
+            order(.wake, reason: "\(volume) branché")
+        } else {
+            order(.sleep, reason: "\(volume) débranché", after: Prefs.currentDelay, attempts: 3)
+        }
+    }
+
+    /// Bloque volontairement : le Mac attend la fin de cet appel pour s'endormir.
+    private func macWillSleep(_ reason: String) {
+        guard Prefs.followsSleep else { return }
+        _ = newOrder()
+        log(reason)
+        let result = queue.sync { PadClient.run(.sleep, timeout: 6) }
+        finish(.sleep, result)
+    }
+
+    private func macDidWake() {
+        guard Prefs.followsSleep else { return }
+        if let volume = Prefs.currentVolume, !Volumes.isMounted(volume) { return }
+        order(.wake, reason: "Réveil du Mac", after: 2) // le temps que le Wi-Fi revienne
+    }
+
+    // MARK: Ordres
+
+    /// Envoie un ordre, en réessayant toutes les 3 s ; un ordre plus récent le remplace.
+    func order(_ command: PadClient.Command, reason: String, after delay: Double = 0, attempts: Int = 10) {
+        let id = newOrder()
+        log(reason)
+        attempt(command, id: id, left: attempts, after: delay)
+    }
+
+    private func attempt(_ command: PadClient.Command, id: Int, left: Int, after delay: Double) {
+        queue.asyncAfter(deadline: .now() + delay) { [self] in
+            guard isLatest(id) else { return }
+            let result = PadClient.run(command)
+            if case .failure(let error) = result, error.retryable, left > 1 {
+                DispatchQueue.main.async { self.status = .failed(error.message) }
+                attempt(command, id: id, left: left - 1, after: 3)
+            } else {
+                DispatchQueue.main.async { self.finish(command, result) }
+            }
+        }
+    }
+
+    private func finish(_ command: PadClient.Command, _ result: Result<PadStatus, PadError>) {
+        switch result {
+        case .success(let newStatus):
+            status = newStatus
+            log(command == .sleep ? "iPad en veille" : "iPad réveillé")
+        case .failure(let error):
+            status = .failed(error.message)
+            log("Échec : \(error.message)")
+        }
+    }
+
+    /// Relit l'état de l'iPad sans le modifier ni annuler un ordre en attente.
+    func refresh() {
+        guard !checking else { return }
+        checking = true
+        volumes = Volumes.mounted()
+        queue.async {
+            let result = PadClient.run(.check)
+            DispatchQueue.main.async {
+                self.checking = false
+                switch result {
+                case .success(let status): self.status = status
+                case .failure(let error): self.status = .failed(error.message)
+                }
+            }
+        }
+    }
+
+    func configureAccess() {
+        do {
+            try PadClient.configureAccess()
+            log("Configuration de l'accès dans le Terminal")
+        } catch {
+            log("Échec : \((error as? PadError)?.message ?? error.localizedDescription)")
+        }
+    }
+
+    private func newOrder() -> Int { lock.withLock { latestOrder += 1; return latestOrder } }
+    private func isLatest(_ id: Int) -> Bool { lock.withLock { id == latestOrder } }
+
+    // MARK: Journal
+
+    /// À appeler sur le thread principal.
+    func log(_ text: String) {
+        let entry = LogEntry(text: text)
+        events = Array(([entry] + events).prefix(50))
+        let line = "\(Self.logDate.string(from: entry.date))  \(text)\n"
+        if let file = try? FileHandle(forWritingTo: Self.logFile) {
+            defer { try? file.close() }
+            _ = try? file.seekToEnd()
+            try? file.write(contentsOf: Data(line.utf8))
+        } else {
+            try? line.write(to: Self.logFile, atomically: true, encoding: .utf8)
+        }
+    }
+}

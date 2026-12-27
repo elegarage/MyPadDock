@@ -1,0 +1,83 @@
+# PadDock
+
+App de barre des menus qui endort et réveille un iPad jailbreaké en même temps que le Mac.
+Pensée pour un vieil iPad qui sert de panneau de contrôle, par exemple avec [dustyPad](https://dustypad.com).
+
+| Événement | iPad |
+|---|---|
+| Le volume suivi monte (dock branché) | Se réveille |
+| Le volume suivi disparaît (dock débranché) | Se met en veille après le délai choisi |
+| Le Mac se met en veille ou s'éteint | Se met en veille |
+| Le Mac se réveille, volume présent | Se réveille |
+
+Prérequis : macOS 14 ou plus, et un iPad jailbreaké avec OpenSSH et Activator.
+
+## Installer
+
+```bash
+xcode-select --install   # une seule fois, si les outils Apple manquent
+./build.sh install
+```
+
+L'app est copiée dans `/Applications` : ce dépôt peut ensuite être supprimé.
+
+1. Accepter l'accès au réseau local.
+2. Cliquer sur l'icône dans la barre des menus et saisir l'adresse IP de l'iPad.
+3. Cliquer sur **Configurer l'accès…** et taper le mot de passe SSH de l'iPad dans le Terminal.
+4. Choisir le volume à suivre, puis activer **Ouvrir au démarrage**.
+
+Après un formatage du Mac, refaire ces étapes suffit. Il faut aussi réinstaller dustyPad et sa licence.
+
+## Configurer l'iPad de zéro
+
+Testé avec un iPad Air 1, iOS 12.5.8, Amethyst 1.1, Sonar 1.1.2 et Activator 1.9.13.
+
+1. Configurer l'iPad sans code ni compte iCloud, sur le même Wi-Fi que le Mac.
+2. Réserver son adresse IP dans l'interface de la box.
+3. Dans Safari, sur l'iPad, installer **Amethyst** depuis [jailbreaks.app](https://jailbreaks.app)
+   ([guide](https://ios.cfw.guide/installing-amethyst/)). Approuver le profil dans
+   Réglages > Général > Gestion de l'appareil.
+4. Redémarrer, ouvrir Amethyst, toucher **Jailbreak**, et recommencer une fois s'il le demande.
+5. Quand il est demandé, choisir un mot de passe SSH unique et le ranger dans le gestionnaire de mots de passe.
+6. Dans Sileo, installer dans cet ordre : `openssh-server`, **Sonar**, puis **Activator**.
+7. Vérifier que `ssh root@IP` refuse le mot de passe `alpine`. Sinon, le changer avec `passwd`.
+8. Dans Safari, ouvrir `http://dustypad.local:7341`, puis Partager > Sur l'écran d'accueil.
+   Appairer **depuis cette icône**.
+9. Régler Luminosité et affichage > Verrouillage auto sur **Jamais**, et laisser l'Accès guidé désactivé.
+
+Ne jamais mettre iOS à jour ni utiliser « Effacer contenu et réglages » sur l'iPad jailbreaké.
+
+## Après un redémarrage de l'iPad
+
+Le jailbreak est désactivé, mais rien n'est à réinstaller : ouvrir **Amethyst**, toucher **Jailbreak**,
+puis rouvrir dustyPad. Si Amethyst ne s'ouvre plus, relancer depuis Safari avec `http://jbme.h4ck.kr`.
+
+## Dépannage
+
+| Message | Piste |
+|---|---|
+| SSH fermé : relance le jailbreak | L'iPad a redémarré : ouvrir Amethyst et toucher Jailbreak |
+| iPad injoignable | iPad éteint, IP changée, ou accès refusé dans Réglages Système > Confidentialité et sécurité > Réseau local |
+| Accès à configurer | Cliquer sur Configurer l'accès… |
+| Activator absent de l'iPad | L'installer depuis Sileo |
+| L'identité de l'iPad a changé | Normal si l'iPad a été restauré : `ssh-keygen -R <IP>`, puis Configurer l'accès… |
+
+Journal : `~/Library/Logs/PadDock.log`. Clé SSH : `~/.ssh/dustypad_ipad`.
+
+## Désinstaller
+
+Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbeille.
+
+## Développement
+
+`./build.sh` compile l'app dans `build/`.
+
+| Fichier | Rôle |
+|---|---|
+| `PadController.swift` | Écoute macOS et décide des ordres |
+| `PadClient.swift` | Envoie les ordres à l'iPad en SSH |
+| `PanelView.swift` | Fenêtre de la barre des menus |
+| `Prefs.swift` | Réglages enregistrés et volumes montés |
+
+L'app est signée localement, sans compte développeur Apple. Téléchargée depuis Internet, elle devra être
+autorisée dans Réglages Système > Confidentialité et sécurité.
