@@ -7,6 +7,7 @@ enum Prefs {
     static let volume = "volume"
     static let followSleep = "followSleep"
     static let delay = "delay"
+    private static let names = "padNames"
 
     private static let store = UserDefaults.standard
 
@@ -14,6 +15,12 @@ enum Prefs {
         store.register(defaults: [
             host: "", followVolume: true, volume: "", followSleep: true, delay: 1.0,
         ])
+    }
+
+    /// Noms des iPad déjà joints, par adresse.
+    static var padNames: [String: String] {
+        get { store.dictionary(forKey: names) as? [String: String] ?? [:] }
+        set { store.set(newValue, forKey: names) }
     }
 
     static var currentHost: String {

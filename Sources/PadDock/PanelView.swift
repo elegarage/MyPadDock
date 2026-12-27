@@ -4,11 +4,14 @@ import SwiftUI
 struct PanelView: View {
     @ObservedObject var pad: PadController
 
+    @StateObject private var finder = PadFinder()
     @AppStorage(Prefs.host) private var host = ""
     @AppStorage(Prefs.followVolume) private var followVolume = true
     @AppStorage(Prefs.volume) private var volume = ""
     @AppStorage(Prefs.followSleep) private var followSleep = true
     @AppStorage(Prefs.delay) private var delay = 1.0
+    /// Adresse affichée, différente de `host` tant qu'elle n'est pas activée.
+    @State private var draft = Prefs.currentHost
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
 
     var body: some View {
@@ -19,14 +22,13 @@ struct PanelView: View {
             Divider()
             triggers
             Divider()
-            history
-            Divider()
             footer
         }
         .padding(16)
         .frame(width: 340)
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
             opensAtLogin = SMAppService.mainApp.status == .enabled
+            draft = host
             pad.refresh()
         }
     }
@@ -41,60 +43,126 @@ struct PanelView: View {
                 Text("PadDock").font(.headline)
                 Text(pad.status.label).font(.subheadline).foregroundStyle(.secondary)
             }
-            Spacer()
-            Button { pad.refresh() } label: { Image(systemName: "arrow.clockwise") }
-                .buttonStyle(.borderless)
-                .help("Vérifier la connexion")
-                .accessibilityLabel("Vérifier la connexion")
         }
     }
 
+    private var trimmedDraft: String { draft.trimmingCharacters(in: .whitespaces) }
+
     private var connection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text("Adresse de l'iPad")
-                Spacer()
-                TextField("Adresse de l'iPad", text: $host, prompt: Text("192.168.1.20"))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text("iPad")
+                TextField("Adresse de l'iPad", text: $draft, prompt: Text("Adresse IP"))
                     .labelsHidden()
                     .textFieldStyle(.roundedBorder)
-                    .frame(width: 150)
-                    .onSubmit { pad.refresh() }
+                    .onSubmit(activate)
+                Button { finder.search() } label: { Image(systemName: "magnifyingglass") }
+                    .buttonStyle(.borderless)
+                    .disabled(finder.isSearching)
+                    .help("Chercher les iPad sur le réseau")
+                    .accessibilityLabel("Chercher les iPad sur le réseau")
+                addressButton
             }
+            searchResults
             HStack {
-                Button("Endormir") { pad.order(.sleep, reason: "Demande manuelle", attempts: 1) }
-                Button("Réveiller") { pad.order(.wake, reason: "Demande manuelle", attempts: 1) }
-                Spacer()
-                Button("Configurer l'accès…") { pad.configureAccess() }
+                Button { pad.order(.sleep, reason: "Demande manuelle", attempts: 1) } label: {
+                    Text("Endormir").frame(maxWidth: .infinity)
+                }
+                Button { pad.order(.wake, reason: "Demande manuelle", attempts: 1) } label: {
+                    Text("Réveiller").frame(maxWidth: .infinity)
+                }
             }
-            .disabled(!PadClient.isValidHost(host.trimmingCharacters(in: .whitespaces)))
+            .disabled(!PadClient.isValidHost(host))
+        }
+    }
+
+    /// Une seule action à la fois : activer une nouvelle adresse, sinon configurer l'accès si besoin.
+    @ViewBuilder private var addressButton: some View {
+        if trimmedDraft != host || host.isEmpty {
+            Button("Activer", action: activate)
+                .disabled(!PadClient.isValidHost(trimmedDraft))
+        } else {
+            Button("Configurer…") { pad.configureAccess() }
+                .disabled(pad.status != .needsAccess)
+        }
+    }
+
+    private func activate() {
+        guard PadClient.isValidHost(trimmedDraft) else { return }
+        draft = trimmedDraft
+        finder.clear()
+        pad.activate(host: trimmedDraft)
+    }
+
+    @ViewBuilder private var searchResults: some View {
+        if finder.isSearching {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Recherche…").foregroundStyle(.secondary)
+            }
+        } else if let results = finder.results {
+            if results.isEmpty {
+                Text("Aucun iPad trouvé. Vérifie qu'il est allumé et que le jailbreak est actif.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(results) { found in
+                        Button {
+                            draft = found.host
+                            finder.clear()
+                        } label: {
+                            HStack {
+                                Text(found.name ?? "Appareil inconnu")
+                                Spacer()
+                                Text(found.host).monospacedDigit().foregroundStyle(.secondary)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .padding(10)
+                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 6))
+            }
         }
     }
 
     private var triggers: some View {
         VStack(alignment: .leading, spacing: 10) {
-            SwitchRow("Suivre un volume", isOn: $followVolume)
-            if followVolume {
-                HStack {
-                    Text("Volume")
-                    Spacer()
-                    Picker("Volume", selection: $volume) {
-                        Text("Choisir…").tag("")
-                        ForEach(volumeChoices, id: \.self) { Text($0).tag($0) }
-                    }
-                    .labelsHidden()
-                    .fixedSize()
-                }
-                HStack {
-                    Text("Délai avant la veille")
-                    Slider(value: $delay, in: 0...60)
-                        .accessibilityLabel("Délai avant la veille")
-                    Text("\(Int(delay.rounded())) s").monospacedDigit().frame(width: 36, alignment: .trailing)
-                }
-            }
-            SwitchRow("Suivre la veille du Mac", isOn: $followSleep)
             SwitchRow("Ouvrir au démarrage", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
+            SwitchRow("Suivre la veille du Mac", isOn: $followSleep)
+            SwitchRow("Suivre un volume", isOn: $followVolume)
+            if followVolume { volumeOptions }
         }
         .onChange(of: delay) { delay = delay.rounded() }
+    }
+
+    /// Le retrait et le trait rattachent ces lignes à « Suivre un volume ».
+    private var volumeOptions: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Volume")
+                Spacer()
+                Picker("Volume", selection: $volume) {
+                    Text("Choisir…").tag("")
+                    ForEach(volumeChoices, id: \.self) { Text($0).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            HStack {
+                Text("Délai avant la veille")
+                Slider(value: $delay, in: 0...60)
+                    .accessibilityLabel("Délai avant la veille")
+                Text("\(Int(delay.rounded())) s").monospacedDigit().frame(width: 36, alignment: .trailing)
+            }
+        }
+        .padding(.leading, 14)
+        .overlay(alignment: .leading) {
+            Capsule().fill(.quaternary).frame(width: 2)
+        }
+        .padding(.leading, 4)
     }
 
     /// Le volume choisi reste proposé même quand il est débranché.
@@ -102,27 +170,10 @@ struct PanelView: View {
         volume.isEmpty || pad.volumes.contains(volume) ? pad.volumes : [volume] + pad.volumes
     }
 
-    private var history: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("Derniers événements").font(.subheadline.weight(.medium))
-            if pad.events.isEmpty {
-                Text("Rien pour l'instant").foregroundStyle(.secondary)
-            }
-            ForEach(pad.events.prefix(6)) { entry in
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Text(entry.date, format: .dateTime.hour().minute().second())
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                    Text(entry.text).lineLimit(1).truncationMode(.tail)
-                }
-            }
-        }
-        .font(.callout)
-    }
-
     private var footer: some View {
         HStack {
-            Button("Ouvrir le journal") { NSWorkspace.shared.open(PadController.logFile) }
+            Button("Aide") { GuideWindow.show(pad: pad) }
+            Button("Journal") { NSWorkspace.shared.open(PadController.logFile) }
             Spacer()
             Button("Quitter") { NSApp.terminate(nil) }
         }

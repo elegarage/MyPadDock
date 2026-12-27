@@ -3,12 +3,17 @@ import AppKit
 enum PadStatus: Equatable {
     case unknown, awake, asleep
     case failed(String)
+
+    /// L'iPad répond, mais n'accepte pas encore la clé du Mac.
+    static let needsAccess = PadStatus.failed("Accès à configurer")
 }
 
 struct PadError: Error {
     let message: String
     /// Faux si réessayer ne sert à rien (mauvais réglage plutôt que réseau).
     let retryable: Bool
+
+    static let needsAccess = PadError(message: "Accès à configurer", retryable: false)
 }
 
 /// Pilote l'iPad en SSH, via la commande `activator` du jailbreak.
@@ -21,7 +26,7 @@ enum PadClient {
             let guardActivator = "command -v activator >/dev/null || exit 127; "
             switch self {
             case .check:
-                return guardActivator + "activator current-mode"
+                return guardActivator + "activator current-mode; uname -n"
             case .sleep:
                 return guardActivator + """
                 [ "$(activator current-mode)" = lockscreen ] || \
@@ -50,7 +55,7 @@ enum PadClient {
             return .failure(PadError(message: "Adresse de l'iPad à renseigner", retryable: false))
         }
         guard FileManager.default.fileExists(atPath: keyPath) else {
-            return .failure(PadError(message: "Accès à configurer", retryable: false))
+            return .failure(.needsAccess)
         }
 
         let ssh = Process()
@@ -83,7 +88,10 @@ enum PadClient {
         switch command {
         case .sleep: return .success(.asleep)
         case .wake: return .success(.awake)
-        case .check: return .success(text(output).contains("lockscreen") ? .asleep : .awake)
+        case .check:
+            let lines = text(output).split(separator: "\n").map(String.init) // état, puis nom
+            if lines.count > 1 { Prefs.padNames[host] = lines[1] }
+            return .success(lines.first == "lockscreen" ? .asleep : .awake)
         }
     }
 
@@ -98,7 +106,7 @@ enum PadClient {
             return PadError(message: "L'identité de l'iPad a changé", retryable: false)
         }
         if stderr.contains("Permission denied") || stderr.contains("Host key verification failed") {
-            return PadError(message: "Accès à configurer", retryable: false)
+            return .needsAccess
         }
         return PadError(message: "iPad injoignable", retryable: true)
     }

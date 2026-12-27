@@ -1,15 +1,8 @@
 import AppKit
 
-struct LogEntry: Identifiable {
-    let id = UUID()
-    let date = Date()
-    let text: String
-}
-
 /// Traduit les événements du Mac en ordres pour l'iPad.
 final class PadController: ObservableObject {
     @Published private(set) var status = PadStatus.unknown
-    @Published private(set) var events: [LogEntry] = []
     @Published private(set) var volumes = Volumes.mounted()
 
     static let logFile = FileManager.default.homeDirectoryForCurrentUser
@@ -131,6 +124,14 @@ final class PadController: ObservableObject {
         }
     }
 
+    /// Enregistre l'adresse choisie et vérifie aussitôt la connexion.
+    func activate(host: String) {
+        UserDefaults.standard.set(host, forKey: Prefs.host)
+        status = .unknown
+        log("Adresse activée : \(host)")
+        refresh()
+    }
+
     func configureAccess() {
         do {
             try PadClient.configureAccess()
@@ -147,9 +148,7 @@ final class PadController: ObservableObject {
 
     /// À appeler sur le thread principal.
     func log(_ text: String) {
-        let entry = LogEntry(text: text)
-        events = Array(([entry] + events).prefix(50))
-        let line = "\(Self.logDate.string(from: entry.date))  \(text)\n"
+        let line = "\(Self.logDate.string(from: Date()))  \(text)\n"
         if let file = try? FileHandle(forWritingTo: Self.logFile) {
             defer { try? file.close() }
             _ = try? file.seekToEnd()

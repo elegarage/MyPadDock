@@ -22,9 +22,12 @@ xcode-select --install   # une seule fois, si les outils Apple manquent
 L'app est copiée dans `/Applications` : ce dépôt peut ensuite être supprimé.
 
 1. Accepter l'accès au réseau local.
-2. Cliquer sur l'icône dans la barre des menus et saisir l'adresse IP de l'iPad.
-3. Cliquer sur **Configurer l'accès…** et taper le mot de passe SSH de l'iPad dans le Terminal.
+2. Cliquer sur l'icône dans la barre des menus et saisir l'adresse IP de l'iPad,
+   ou la trouver avec la loupe, puis cliquer sur **Activer**.
+3. Cliquer sur **Configurer…** et taper le mot de passe SSH de l'iPad dans le Terminal.
 4. Choisir le volume à suivre, puis activer **Ouvrir au démarrage**.
+
+Le bouton **Aide** ouvre un guide pas à pas dans l'app.
 
 Après un formatage du Mac, refaire ces étapes suffit. Il faut aussi réinstaller dustyPad et sa licence.
 
@@ -58,9 +61,9 @@ puis rouvrir dustyPad. Si Amethyst ne s'ouvre plus, relancer depuis Safari avec 
 |---|---|
 | SSH fermé : relance le jailbreak | L'iPad a redémarré : ouvrir Amethyst et toucher Jailbreak |
 | iPad injoignable | iPad éteint, IP changée, ou accès refusé dans Réglages Système > Confidentialité et sécurité > Réseau local |
-| Accès à configurer | Cliquer sur Configurer l'accès… |
+| Accès à configurer | Cliquer sur Configurer… |
 | Activator absent de l'iPad | L'installer depuis Sileo |
-| L'identité de l'iPad a changé | Normal si l'iPad a été restauré : `ssh-keygen -R <IP>`, puis Configurer l'accès… |
+| L'identité de l'iPad a changé | Normal si l'iPad a été restauré : `ssh-keygen -R <IP>`, puis Configurer… |
 
 Journal : `~/Library/Logs/PadDock.log`. Clé SSH : `~/.ssh/dustypad_ipad`.
 
@@ -76,7 +79,9 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 |---|---|
 | `PadController.swift` | Écoute macOS et décide des ordres |
 | `PadClient.swift` | Envoie les ordres à l'iPad en SSH |
+| `PadFinder.swift` | Cherche les iPad sur le réseau |
 | `PanelView.swift` | Fenêtre de la barre des menus |
+| `GuideView.swift` | Guide de configuration de l'iPad |
 | `Prefs.swift` | Réglages enregistrés et volumes montés |
 
 L'app est signée localement, sans compte développeur Apple. Téléchargée depuis Internet, elle devra être
