@@ -4,32 +4,48 @@ import Foundation
 ///
 /// Une prise est suivie quand son bouton dustyPad alterne entre les raccourcis « nom ON » et « nom OFF »,
 /// et que le raccourci « home STATUS » renvoie une ligne « nom=1 » ou « nom=0 ».
-final class PlugSync {
+final class PlugSync: ObservableObject {
     static let statusShortcut = "home STATUS"
     private static let interval = 10.0
 
+    @Published private(set) var isRunning = false
+    /// Résultat de la dernière mise à jour, affiché dans le panneau.
+    @Published private(set) var message: String?
+
     private let queue = DispatchQueue(label: "paddock.plugs", qos: .utility)
-    private let isPaused: () -> Bool
-    private let log: (String) -> Void
+    private var isPaused: () -> Bool = { false }
+    private var log: (String) -> Void = { _ in }
     private var lastProblem: String?
 
     /// `isPaused` et `log` sont appelés sur le thread principal.
-    init(isPaused: @escaping () -> Bool, log: @escaping (String) -> Void) {
+    func start(isPaused: @escaping () -> Bool, log: @escaping (String) -> Void) {
         self.isPaused = isPaused
         self.log = log
         scheduleNext()
     }
 
-    /// Reprogrammé après chaque passage : deux lectures ne se chevauchent jamais.
+    /// Mise à jour ponctuelle, dans les deux modes. Réessaie si dustyPad ou Domicile ne sont pas encore prêts.
+    func update(after delay: Double = 0, attempts: Int = 1) {
+        guard Prefs.syncsPlugs else { return }
+        queue.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self, Prefs.syncsPlugs else { return }
+            if !self.sync(), attempts > 1 { self.update(after: 5, attempts: attempts - 1) }
+        }
+    }
+
+    /// Mode automatique. Reprogrammé après chaque passage : deux lectures ne se chevauchent jamais.
     private func scheduleNext() {
         queue.asyncAfter(deadline: .now() + Self.interval) { [weak self] in
             guard let self else { return }
-            if Prefs.syncsPlugs, !DispatchQueue.main.sync(execute: self.isPaused) { self.sync() }
+            if Prefs.syncsPlugs, Prefs.autoSyncsPlugs, !DispatchQueue.main.sync(execute: self.isPaused) {
+                _ = self.sync()
+            }
             self.scheduleNext()
         }
     }
 
-    private func sync() {
+    private func sync() -> Bool {
+        DispatchQueue.main.async { self.isRunning = true }
         do {
             let pad = try DustyPad.load()
             guard !pad.plugs.isEmpty else {
@@ -48,10 +64,21 @@ final class PlugSync {
             }
             if lastProblem != nil { report("Prises : lecture rétablie") }
             lastProblem = nil
+            finish("À jour à \(Date().formatted(date: .omitted, time: .shortened))")
+            return true
         } catch {
             let problem = (error as? PlugError)?.message ?? error.localizedDescription
             if problem != lastProblem { report("Prises : \(problem)") }
             lastProblem = problem
+            finish("Échec : \(problem)")
+            return false
+        }
+    }
+
+    private func finish(_ text: String) {
+        DispatchQueue.main.async {
+            self.isRunning = false
+            self.message = text
         }
     }
 
@@ -111,6 +138,8 @@ struct PlugError: Error {
 
 /// Accès local à dustyPad. Interface interne et non documentée : elle peut changer à une mise à jour.
 struct DustyPad {
+    static let bundleIdentifier = "com.dustypad.app"
+
     struct Plug: Hashable {
         let id: String, label: String, name: String
     }

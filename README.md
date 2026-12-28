@@ -42,7 +42,14 @@ même si elle est changée depuis un iPhone ou avec Siri.
 4. Dans dustyPad, régler le bouton sur `nom ON`, activer « Alterner entre deux actions » et choisir `nom OFF`.
 5. Dans MyPadDock, activer **Synchroniser les prises**.
 
-MyPadDock vérifie toutes les 10 secondes, sauf quand l'iPad est en veille. Il utilise une interface interne
+Deux modes :
+
+- **Manuelle** (par défaut) : avec le bouton **Actualiser**, et tout seul au démarrage de MyPadDock,
+  au réveil de l'iPad et au lancement de dustyPad.
+- **Toutes les 10 s** : en plus, en continu, sauf quand l'iPad est en veille. macOS affiche alors l'icône
+  de Raccourcis dans la barre des menus à chaque lecture.
+
+MyPadDock utilise une interface interne
 de dustyPad, qu'une mise à jour peut casser : les boutons marchent alors toujours, mais sans correction.
 
 ## Configurer l'iPad de zéro

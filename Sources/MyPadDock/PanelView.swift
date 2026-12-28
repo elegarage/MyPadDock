@@ -135,13 +135,13 @@ struct PanelView: View {
             SwitchRow("Suivre la veille du Mac", isOn: $followSleep)
             SwitchRow("Synchroniser les prises", isOn: $syncPlugs)
                 .help("Recale les boutons dustyPad sur l'état réel des prises de Domicile")
+            if syncPlugs { PlugOptions(plugs: pad.plugSync) }
             SwitchRow("Suivre un volume", isOn: $followVolume)
             if followVolume { volumeOptions }
         }
         .onChange(of: delay) { delay = delay.rounded() }
     }
 
-    /// Le retrait et le trait rattachent ces lignes à « Suivre un volume ».
     private var volumeOptions: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -161,11 +161,7 @@ struct PanelView: View {
                 Text("\(Int(delay.rounded())) s").monospacedDigit().frame(width: 36, alignment: .trailing)
             }
         }
-        .padding(.leading, 14)
-        .overlay(alignment: .leading) {
-            Capsule().fill(.quaternary).frame(width: 2)
-        }
-        .padding(.leading, 4)
+        .attachedToRowAbove()
     }
 
     /// Le volume choisi reste proposé même quand il est débranché.
@@ -189,6 +185,46 @@ struct PanelView: View {
             pad.log("Ouverture au démarrage : \(error.localizedDescription)")
         }
         opensAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}
+
+/// Fréquence de lecture des prises, et mise à jour à la demande.
+private struct PlugOptions: View {
+    @ObservedObject var plugs: PlugSync
+    @AppStorage(Prefs.autoSyncPlugs) private var auto = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Mise à jour")
+                Spacer()
+                Picker("Mise à jour", selection: $auto) {
+                    Text("Manuelle").tag(false)
+                    Text("Toutes les 10 s").tag(true)
+                }
+                .labelsHidden()
+                .fixedSize()
+                .help("Manuelle : aussi au démarrage, au réveil de l'iPad et au lancement de dustyPad")
+            }
+            HStack {
+                Text(plugs.isRunning ? "Lecture…" : plugs.message ?? "Pas encore lu")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer()
+                Button("Actualiser") { plugs.update() }.disabled(plugs.isRunning)
+            }
+        }
+        .attachedToRowAbove()
+    }
+}
+
+private extension View {
+    /// Le retrait et le trait rattachent ces lignes à l'option juste au-dessus.
+    func attachedToRowAbove() -> some View {
+        padding(.leading, 14)
+            .overlay(alignment: .leading) { Capsule().fill(.quaternary).frame(width: 2) }
+            .padding(.leading, 4)
     }
 }
 

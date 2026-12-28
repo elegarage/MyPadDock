@@ -20,7 +20,7 @@ final class PadController: ObservableObject {
     private var latestOrder = 0
     private var checking = false
     private let activity: NSObjectProtocol
-    private var plugSync: PlugSync?
+    let plugSync = PlugSync()
 
     init() {
         Prefs.registerDefaults()
@@ -33,14 +33,20 @@ final class PadController: ObservableObject {
         observe(NSWorkspace.willPowerOffNotification) { [weak self] _ in self?.macWillSleep("Arrêt du Mac") }
         observe(NSWorkspace.didWakeNotification) { [weak self] _ in self?.macDidWake() }
 
-        plugSync = PlugSync(isPaused: { [weak self] in self?.status == .asleep },
-                            log: { [weak self] in self?.log($0) })
+        // Au redémarrage, dustyPad oublie l'état de ses boutons.
+        observe(NSWorkspace.didLaunchApplicationNotification) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            if app?.bundleIdentifier == DustyPad.bundleIdentifier { self?.plugSync.update(after: 5, attempts: 3) }
+        }
+        plugSync.start(isPaused: { [weak self] in self?.status == .asleep },
+                       log: { [weak self] in self?.log($0) })
 
         // Volume déjà là au lancement : aucun montage ne sera signalé.
         if let volume = Prefs.currentVolume, Volumes.isMounted(volume) {
             order(.wake, reason: "\(volume) déjà présent")
         } else {
             refresh()
+            plugSync.update(after: 3, attempts: 3)
         }
     }
 
@@ -105,6 +111,7 @@ final class PadController: ObservableObject {
         case .success(let newStatus):
             status = newStatus
             log(command == .sleep ? "iPad en veille" : "iPad réveillé")
+            if command == .wake { plugSync.update(after: 3, attempts: 3) } // les prises ont pu changer entre-temps
         case .failure(let error):
             status = .failed(error.message)
             log("Échec : \(error.message)")
