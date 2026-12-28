@@ -2,8 +2,8 @@
 import PackageDescription
 
 let package = Package(
-    name: "PadDock",
+    name: "MyPadDock",
     platforms: [.macOS(.v14)],
-    targets: [.executableTarget(name: "PadDock")],
+    targets: [.executableTarget(name: "MyPadDock")],
     swiftLanguageModes: [.v5]
 )

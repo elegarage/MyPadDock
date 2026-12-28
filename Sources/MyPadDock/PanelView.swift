@@ -10,6 +10,7 @@ struct PanelView: View {
     @AppStorage(Prefs.volume) private var volume = ""
     @AppStorage(Prefs.followSleep) private var followSleep = true
     @AppStorage(Prefs.delay) private var delay = 1.0
+    @AppStorage(Prefs.syncPlugs) private var syncPlugs = false
     /// Adresse affichée, différente de `host` tant qu'elle n'est pas activée.
     @State private var draft = Prefs.currentHost
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
@@ -40,7 +41,7 @@ struct PanelView: View {
                 .foregroundStyle(pad.status.color)
                 .frame(width: 28)
             VStack(alignment: .leading, spacing: 1) {
-                Text("PadDock").font(.headline)
+                Text("MyPadDock").font(.headline)
                 Text(pad.status.label).font(.subheadline).foregroundStyle(.secondary)
             }
         }
@@ -132,6 +133,8 @@ struct PanelView: View {
         VStack(alignment: .leading, spacing: 10) {
             SwitchRow("Ouvrir au démarrage", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
             SwitchRow("Suivre la veille du Mac", isOn: $followSleep)
+            SwitchRow("Synchroniser les prises", isOn: $syncPlugs)
+                .help("Recale les boutons dustyPad sur l'état réel des prises de Domicile")
             SwitchRow("Suivre un volume", isOn: $followVolume)
             if followVolume { volumeOptions }
         }

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Fenêtre d'aide : préparer l'iPad, le relier à PadDock, réagir après un redémarrage.
+/// Fenêtre d'aide : préparer l'iPad, le relier à MyPadDock, réagir après un redémarrage.
 enum GuideWindow {
     private static var window: NSWindow?
 
@@ -63,14 +63,14 @@ struct GuideView: View {
                 .warning("N'ajoute ni libhooker ni Substitute : ils font double emploi avec Sonar. Si Sileo annonce des suppressions, annule."),
             ]),
             GuideStep(title: "Relier l'iPad au Mac", items: [
-                .text("Sur l'iPad, Réglages > Wi-Fi > **(i)** affiche son adresse IP. Dans PadDock, saisis-la ou trouve-la avec la loupe, puis clique sur **Activer**. Réserve-la dans l'interface de ta box pour qu'elle ne change pas."),
+                .text("Sur l'iPad, Réglages > Wi-Fi > **(i)** affiche son adresse IP. Dans MyPadDock, saisis-la ou trouve-la avec la loupe, puis clique sur **Activer**. Réserve-la dans l'interface de ta box pour qu'elle ne change pas."),
                 .text("Clique ensuite sur **Configurer…** et tape le mot de passe SSH dans le Terminal. Il ne sera plus demandé."),
                 .text("Vérifie enfin que le compte administrateur refuse le mot de passe d'usine, `alpine` :"),
                 .command("ssh root@\(address)"),
                 .text("S'il est accepté, change-le aussitôt avec la commande `passwd`."),
             ]),
             GuideStep(title: "Régler l'écran", items: [
-                .text("Dans Luminosité et affichage, mets **Verrouillage auto** sur **Jamais** : c'est PadDock qui gère la veille. Laisse l'Accès guidé désactivé."),
+                .text("Dans Luminosité et affichage, mets **Verrouillage auto** sur **Jamais** : c'est MyPadDock qui gère la veille. Laisse l'Accès guidé désactivé."),
                 .text("Ouvre l'app à afficher, par exemple dustyPad depuis l'écran d'accueil. L'iPad y reviendra à chaque réveil."),
                 .text("Garde l'iPad branché sur un chargeur fiable, et arrête de l'utiliser si l'écran se décolle ou si le boîtier gonfle."),
             ]),

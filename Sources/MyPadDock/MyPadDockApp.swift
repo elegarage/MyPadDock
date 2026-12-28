@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct PadDockApp: App {
+struct MyPadDockApp: App {
     @StateObject private var pad = PadController()
 
     var body: some Scene {
@@ -9,7 +9,7 @@ struct PadDockApp: App {
             PanelView(pad: pad)
         } label: {
             Image(systemName: pad.status.symbol)
-                .accessibilityLabel("PadDock : \(pad.status.label)")
+                .accessibilityLabel("MyPadDock : \(pad.status.label)")
         }
         .menuBarExtraStyle(.window)
     }

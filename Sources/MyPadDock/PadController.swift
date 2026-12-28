@@ -6,7 +6,7 @@ final class PadController: ObservableObject {
     @Published private(set) var volumes = Volumes.mounted()
 
     static let logFile = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Logs/PadDock.log")
+        .appendingPathComponent("Library/Logs/MyPadDock.log")
 
     private static let logDate: DateFormatter = {
         let formatter = DateFormatter()
@@ -20,6 +20,7 @@ final class PadController: ObservableObject {
     private var latestOrder = 0
     private var checking = false
     private let activity: NSObjectProtocol
+    private var plugSync: PlugSync?
 
     init() {
         Prefs.registerDefaults()
@@ -31,6 +32,9 @@ final class PadController: ObservableObject {
         observe(NSWorkspace.willSleepNotification) { [weak self] _ in self?.macWillSleep("Veille du Mac") }
         observe(NSWorkspace.willPowerOffNotification) { [weak self] _ in self?.macWillSleep("Arrêt du Mac") }
         observe(NSWorkspace.didWakeNotification) { [weak self] _ in self?.macDidWake() }
+
+        plugSync = PlugSync(isPaused: { [weak self] in self?.status == .asleep },
+                            log: { [weak self] in self?.log($0) })
 
         // Volume déjà là au lancement : aucun montage ne sera signalé.
         if let volume = Prefs.currentVolume, Volumes.isMounted(volume) {

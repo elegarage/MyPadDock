@@ -1,4 +1,4 @@
-# PadDock
+# MyPadDock
 
 App de barre des menus qui endort et réveille un iPad jailbreaké en même temps que le Mac.
 Pensée pour un vieil iPad qui sert de panneau de contrôle, par exemple avec [dustyPad](https://dustypad.com).
@@ -30,6 +30,20 @@ L'app est copiée dans `/Applications` : ce dépôt peut ensuite être supprimé
 Le bouton **Aide** ouvre un guide pas à pas dans l'app.
 
 Après un formatage du Mac, refaire ces étapes suffit. Il faut aussi réinstaller dustyPad et sa licence.
+
+## Synchroniser des prises connectées
+
+Facultatif, avec dustyPad Pro : un bouton de l'iPad affiche l'état réel d'une prise de l'app Domicile,
+même si elle est changée depuis un iPhone ou avec Siri.
+
+1. Dans Raccourcis, créer pour chaque prise `nom ON` (allumer) et `nom OFF` (éteindre), jamais « basculer ».
+2. Créer `home STATUS`, qui produit un texte avec une ligne `nom=1` ou `nom=0` par prise.
+3. Lancer chaque raccourci une fois pour accepter les autorisations.
+4. Dans dustyPad, régler le bouton sur `nom ON`, activer « Alterner entre deux actions » et choisir `nom OFF`.
+5. Dans MyPadDock, activer **Synchroniser les prises**.
+
+MyPadDock vérifie toutes les 10 secondes, sauf quand l'iPad est en veille. Il utilise une interface interne
+de dustyPad, qu'une mise à jour peut casser : les boutons marchent alors toujours, mais sans correction.
 
 ## Configurer l'iPad de zéro
 
@@ -65,7 +79,7 @@ puis rouvrir dustyPad. Si Amethyst ne s'ouvre plus, relancer depuis Safari avec 
 | Activator absent de l'iPad | L'installer depuis Sileo |
 | L'identité de l'iPad a changé | Normal si l'iPad a été restauré : `ssh-keygen -R <IP>`, puis Configurer… |
 
-Journal : `~/Library/Logs/PadDock.log`. Clé SSH : `~/.ssh/dustypad_ipad`.
+Journal : `~/Library/Logs/MyPadDock.log`. Clé SSH : `~/.ssh/dustypad_ipad`.
 
 ## Désinstaller
 
@@ -80,6 +94,7 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 | `PadController.swift` | Écoute macOS et décide des ordres |
 | `PadClient.swift` | Envoie les ordres à l'iPad en SSH |
 | `PadFinder.swift` | Cherche les iPad sur le réseau |
+| `PlugSync.swift` | Recale les boutons dustyPad sur l'état des prises |
 | `PanelView.swift` | Fenêtre de la barre des menus |
 | `GuideView.swift` | Guide de configuration de l'iPad |
 | `Prefs.swift` | Réglages enregistrés et volumes montés |
