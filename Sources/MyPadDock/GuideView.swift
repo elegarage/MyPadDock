@@ -63,7 +63,7 @@ struct GuideView: View {
                 .warning("N'ajoute ni libhooker ni Substitute : ils font double emploi avec Sonar. Si Sileo annonce des suppressions, annule."),
             ]),
             GuideStep(title: "Relier l'iPad au Mac", items: [
-                .text("Sur l'iPad, Réglages > Wi-Fi > **(i)** affiche son adresse IP. Dans MyPadDock, saisis-la ou trouve-la avec la loupe, puis clique sur **Activer**. Réserve-la dans l'interface de ta box pour qu'elle ne change pas."),
+                .text("Sur l'iPad, Réglages > Wi-Fi > **(i)** affiche son adresse IP. Dans MyPadDock, ouvre **Réglages… > iPad**, saisis-la ou trouve-la avec la loupe, puis clique sur **Activer**. Réserve-la dans l'interface de ta box pour qu'elle ne change pas."),
                 .text("Clique ensuite sur **Configurer…** et tape le mot de passe SSH dans le Terminal. Il ne sera plus demandé."),
                 .text("Vérifie enfin que le compte administrateur refuse le mot de passe d'usine, `alpine` :"),
                 .command("ssh root@\(address)"),

@@ -6,7 +6,7 @@ Pensée pour un vieil iPad qui sert de panneau de contrôle, par exemple avec [d
 | Événement | iPad |
 |---|---|
 | Le volume suivi monte (dock branché) | Se réveille |
-| Le volume suivi disparaît (dock débranché) | Se met en veille après le délai choisi |
+| Le volume suivi disparaît (dock débranché) | Se met en veille |
 | Le Mac se met en veille ou s'éteint | Se met en veille |
 | Le Mac se réveille, volume présent | Se réveille |
 
@@ -22,12 +22,12 @@ xcode-select --install   # une seule fois, si les outils Apple manquent
 L'app est copiée dans `/Applications` : ce dépôt peut ensuite être supprimé.
 
 1. Accepter l'accès au réseau local.
-2. Cliquer sur l'icône dans la barre des menus et saisir l'adresse IP de l'iPad,
+2. Cliquer sur l'icône dans la barre des menus, puis sur **Réglages…**. Dans l'onglet **iPad**, saisir son adresse IP,
    ou la trouver avec la loupe, puis cliquer sur **Activer**.
 3. Cliquer sur **Configurer…** et taper le mot de passe SSH de l'iPad dans le Terminal.
-4. Choisir le volume à suivre, puis activer **Ouvrir au démarrage**.
+4. Choisir le volume à suivre dans l'onglet **Veille**, puis activer **Ouvrir au démarrage** dans **Général**.
 
-Le bouton **Aide** ouvre un guide pas à pas dans l'app.
+Le guide pas à pas s'ouvre depuis l'onglet **Général**.
 
 Après un formatage du Mac, refaire ces étapes suffit. Il faut aussi réinstaller dustyPad et sa licence.
 
@@ -40,11 +40,11 @@ même si elle est changée depuis un iPhone ou avec Siri.
 2. Créer `home STATUS`, qui produit un texte avec une ligne `nom=1` ou `nom=0` par prise.
 3. Lancer chaque raccourci une fois pour accepter les autorisations.
 4. Dans dustyPad, régler le bouton sur `nom ON`, activer « Alterner entre deux actions » et choisir `nom OFF`.
-5. Dans MyPadDock, activer **Synchroniser les prises**.
+5. Dans Réglages… > Extensions, activer **Synchroniser les prises**.
 
 Deux modes :
 
-- **Manuelle** (par défaut) : avec le bouton **Actualiser**, et tout seul au démarrage de MyPadDock,
+- **Manuelle** (par défaut) : avec le bouton **Actualiser les prises** du panneau, et tout seul au démarrage de MyPadDock,
   au réveil de l'iPad et au lancement de dustyPad.
 - **Toutes les 10 s** : en plus, en continu, sauf quand l'iPad est en veille. macOS affiche alors l'icône
   de Raccourcis dans la barre des menus à chaque lecture.
@@ -52,15 +52,17 @@ Deux modes :
 MyPadDock utilise une interface interne
 de dustyPad, qu'une mise à jour peut casser : les boutons marchent alors toujours, mais sans correction.
 
-## Afficher la pochette seule
+## Affichage custom
 
 Facultatif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
 
 1. Dans dustyPad, ajouter un second widget « À l'écoute », d'au moins 2×2.
-2. Dans MyPadDock, activer **Pochette seule**, Music ouvert, et accepter l'accès à Music.
-3. Cliquer sur **Ouvrir sur l'iPad** (ou ouvrir `http://dustypad.local:7342` dans Safari, sur l'iPad),
-   puis Partager > Sur l'écran d'accueil. iOS interdit d'ajouter l'icône à distance.
-   L'icône a un point cyan et s'appelle « dustyPad eLe ». Appairer **depuis cette nouvelle icône**, et garder l'ancienne en secours.
+2. Dans Réglages… > Extensions, activer **Affichage custom**, Music ouvert, et accepter l'accès à Music.
+3. Dans Réglages… > iPad, cliquer sur **Ouvrir sur l'iPad** : la page s'ouvre dans Safari, déjà appairée.
+   Toucher Partager > Sur l'écran d'accueil. iOS interdit d'ajouter l'icône à distance.
+   L'icône a un point cyan et s'appelle « dustyPad eLe ». Garder l'ancienne en secours.
+
+L'adresse de cette icône contient la clé d'accès à dustyPad : ne pas la partager.
 
 Les widgets « À l'écoute » d'une ligne (2×1 et plus) n'affichent alors que le titre et l'artiste,
 sous « Lecture en cours » ou « En pause ».
@@ -128,12 +130,13 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 | `PadClient.swift` | Envoie les ordres à l'iPad en SSH |
 | `PadFinder.swift` | Cherche les iPad sur le réseau |
 | `PlugSync.swift` | Recale les boutons dustyPad sur l'état des prises |
-| `CoverRelay.swift` | Relaie dustyPad en ajoutant le style « pochette seule » |
+| `CoverRelay.swift` | Relaie dustyPad en ajoutant l'affichage custom |
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
 | `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
 | `MenuBarIcon.swift` | Dessine l'icône de la barre des menus |
 | `PadIcon.swift` | Dessine l'icône de la version custom sur l'iPad |
-| `PanelView.swift` | Fenêtre de la barre des menus |
+| `PanelView.swift` | Panneau de la barre des menus |
+| `SettingsView.swift` | Fenêtre Réglages et ses quatre onglets |
 | `GuideView.swift` | Guide de configuration de l'iPad |
 | `Prefs.swift` | Réglages enregistrés et volumes montés |
 

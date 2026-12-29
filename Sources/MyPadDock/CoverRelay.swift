@@ -114,7 +114,7 @@ final class CoverRelay: ObservableObject {
         DispatchQueue.main.async {
             self.isReady = ready
             self.problem = problem
-            if isNew, let problem { self.log("Pochette : \(problem)") }
+            if isNew, let problem { self.log("Affichage custom : \(problem)") }
         }
     }
 

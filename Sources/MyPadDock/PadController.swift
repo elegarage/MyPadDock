@@ -68,7 +68,7 @@ final class PadController: ObservableObject {
         if mounted {
             order(.wake, reason: "\(volume) branché")
         } else {
-            order(.sleep, reason: "\(volume) débranché", after: Prefs.currentDelay, attempts: 3)
+            order(.sleep, reason: "\(volume) débranché", attempts: 3)
         }
     }
 
@@ -148,6 +148,18 @@ final class PadController: ObservableObject {
         status = .unknown
         log("Adresse activée : \(host)")
         refresh()
+    }
+
+    /// Fonctionne aussi quand dustyPad tourne déjà : il réaffiche alors sa fenêtre.
+    func openDustyPad() {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: DustyPad.bundleIdentifier) else {
+            log("dustyPad est introuvable")
+            return
+        }
+        NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            guard let error else { return }
+            DispatchQueue.main.async { self.log("Ouverture de dustyPad : \(error.localizedDescription)") }
+        }
     }
 
     func configureAccess() {

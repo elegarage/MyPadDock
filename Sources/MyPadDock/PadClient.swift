@@ -20,7 +20,7 @@ struct PadError: Error {
 enum PadClient {
     enum Command: String {
         case check, sleep, wake
-        /// Réveille l'iPad et ouvre la version custom de dustyPad dans Safari.
+        /// Réveille l'iPad et ouvre la version custom de dustyPad dans Safari, déjà appairée.
         case openPage
 
         /// "sleepbutton" est une bascule : l'état est vérifié avant pour ne jamais faire l'inverse.
@@ -41,7 +41,7 @@ enum PadClient {
                 activator send libactivator.lockscreen.dismiss; fi
                 """
             case .openPage:
-                return Command.wake.script + "; command -v uiopen >/dev/null || exit 126; uiopen --url '\(CoverRelay.address)/pad/'"
+                return "read -r page; " + Command.wake.script + "; command -v uiopen >/dev/null || exit 126; uiopen --url \"$page\""
             }
         }
 
@@ -64,6 +64,13 @@ enum PadClient {
         guard FileManager.default.fileExists(atPath: keyPath) else {
             return .failure(.needsAccess)
         }
+        var input: Data?
+        if command == .openPage {
+            guard let page = try? DustyPad.load().pairedPage else {
+                return .failure(PadError(message: "Réglages de dustyPad illisibles", retryable: false))
+            }
+            input = Data((page + "\n").utf8)
+        }
 
         let ssh = Process()
         ssh.executableURL = URL(fileURLWithPath: "/usr/bin/ssh")
@@ -73,7 +80,15 @@ enum PadClient {
             "mobile@\(host)", command.script,
         ]
         let output = Pipe(), errors = Pipe()
-        ssh.standardInput = FileHandle.nullDevice
+        if let input {
+            // L'adresse contient la clé de dustyPad : hors des arguments, elle n'apparaît pas dans la liste des processus du Mac.
+            let pipe = Pipe()
+            pipe.fileHandleForWriting.write(input)
+            try? pipe.fileHandleForWriting.close()
+            ssh.standardInput = pipe
+        } else {
+            ssh.standardInput = FileHandle.nullDevice
+        }
         ssh.standardOutput = output
         ssh.standardError = errors
         let done = DispatchSemaphore(value: 0)

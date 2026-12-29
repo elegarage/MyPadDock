@@ -1,0 +1,289 @@
+import AppKit
+import ServiceManagement
+import SwiftUI
+
+/// Fenêtre Réglages : un onglet par sujet, pour tout ce qui ne sert pas au quotidien.
+enum SettingsWindow {
+    enum Tab: Int { case general, pad, sleep, extensions }
+
+    private static var window: NSWindow?
+    private static let tabs = NSTabViewController()
+    /// Commune à tous les onglets, pour que la fenêtre ne change pas de taille ; au-delà, le contenu défile.
+    private static let size = NSSize(width: 480, height: 340)
+
+    /// Ouvre la fenêtre, sur l'onglet demandé ou sur le dernier affiché.
+    static func show(pad: PadController, tab: Tab? = nil) {
+        if window == nil {
+            tabs.tabStyle = .toolbar
+            // Dans l'ordre de `Tab`.
+            add("Général", symbol: "gearshape", GeneralSettings(pad: pad))
+            add("iPad", symbol: "ipad.landscape", PadSettings(pad: pad))
+            add("Veille", symbol: "moon.zzz", SleepSettings(pad: pad))
+            add("Extensions", symbol: "puzzlepiece.extension", ExtensionSettings(pad: pad))
+            let new = NSWindow(contentViewController: tabs)
+            new.styleMask = [.titled, .closable, .miniaturizable]
+            new.toolbarStyle = .preference
+            new.setContentSize(size)
+            new.isReleasedWhenClosed = false
+            new.center()
+            window = new
+        }
+        if let tab { tabs.selectedTabViewItemIndex = tab.rawValue }
+        NSApp.activate(ignoringOtherApps: true)
+        window?.makeKeyAndOrderFront(nil)
+    }
+
+    private static func add(_ title: String, symbol: String, _ view: some View) {
+        let page = NSHostingController(rootView: view.formStyle(.grouped))
+        page.sizingOptions = []
+        page.preferredContentSize = size
+        page.title = title // repris comme titre de la fenêtre
+        let item = NSTabViewItem(viewController: page)
+        item.label = title
+        item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        tabs.addTabViewItem(item)
+    }
+}
+
+/// Adresse de l'iPad, accès SSH et ouverture de la version custom.
+struct PadSettings: View {
+    @ObservedObject var pad: PadController
+
+    @StateObject private var finder = PadFinder()
+    @AppStorage(Prefs.host) private var host = ""
+    @AppStorage(Prefs.showCover) private var showCover = false
+    /// Adresse affichée, différente de `host` tant qu'elle n'est pas activée.
+    @State private var draft = Prefs.currentHost
+
+    private var trimmedDraft: String { draft.trimmingCharacters(in: .whitespaces) }
+
+    var body: some View {
+        Form {
+            Section("Connexion") {
+                HStack(spacing: 8) {
+                    TextField("Adresse IP", text: $draft, prompt: Text("192.168.1.20"))
+                        .onSubmit(activate)
+                    Button { finder.search() } label: { Image(systemName: "magnifyingglass") }
+                        .buttonStyle(.borderless)
+                        .disabled(finder.isSearching)
+                        .help("Chercher les iPad sur le réseau")
+                        .accessibilityLabel("Chercher les iPad sur le réseau")
+                    if trimmedDraft != host || host.isEmpty {
+                        Button("Activer", action: activate).disabled(!PadClient.isValidHost(trimmedDraft))
+                    }
+                }
+                searchResults
+                LabeledContent {
+                    if pad.status == .needsAccess {
+                        Button("Configurer…") { pad.configureAccess() }
+                    } else {
+                        Button("Vérifier") { pad.refresh() }.disabled(!PadClient.isValidHost(host))
+                    }
+                } label: {
+                    PadStatusLabel(status: pad.status)
+                }
+            }
+            Section("dustyPad eLe") {
+                if showCover {
+                    OpenRow(pad: pad, relay: pad.coverRelay)
+                } else {
+                    Text("Active d'abord « Affichage custom » dans l'onglet Extensions.").foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func activate() {
+        guard PadClient.isValidHost(trimmedDraft) else { return }
+        draft = trimmedDraft
+        finder.clear()
+        pad.activate(host: trimmedDraft)
+    }
+
+    @ViewBuilder private var searchResults: some View {
+        if finder.isSearching {
+            HStack(spacing: 8) {
+                ProgressView().controlSize(.small)
+                Text("Recherche…").foregroundStyle(.secondary)
+            }
+        } else if let results = finder.results {
+            if results.isEmpty {
+                Text("Aucun iPad trouvé. Vérifie qu'il est allumé et que le jailbreak est actif.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(results) { found in
+                LabeledContent(found.name ?? "Appareil inconnu") {
+                    Text(found.host).monospacedDigit()
+                    Button("Choisir") {
+                        draft = found.host
+                        finder.clear()
+                    }
+                }
+            }
+        }
+    }
+}
+
+private struct PadStatusLabel: View {
+    let status: PadStatus
+
+    var body: some View {
+        Label { Text(status.label) } icon: {
+            Image(systemName: status.symbol).foregroundStyle(status.color)
+        }
+    }
+}
+
+/// Ouvre la version custom sur l'iPad, déjà appairée.
+private struct OpenRow: View {
+    let pad: PadController
+    @ObservedObject var relay: CoverRelay
+
+    var body: some View {
+        LabeledContent {
+            Button("Ouvrir sur l'iPad") { pad.order(.openPage, reason: "Ouverture de dustyPad eLe", attempts: 1) }
+                .disabled(!relay.isReady)
+                .help("Pour ajouter l'icône à l'écran d'accueil : dans Safari, touche Partager > Sur l'écran d'accueil.")
+        } label: {
+            Text("Ouvrir la version custom")
+            Text("Affiche dustyPad eLe sur l'iPad, dans Safari, sans code à saisir.")
+        }
+    }
+}
+
+/// Ce qui endort et réveille l'iPad.
+struct SleepSettings: View {
+    @ObservedObject var pad: PadController
+
+    @AppStorage(Prefs.followSleep) private var followSleep = true
+    @AppStorage(Prefs.followVolume) private var followVolume = true
+    @AppStorage(Prefs.volume) private var volume = ""
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent {
+                    PadButton(pad: pad)
+                } label: {
+                    PadStatusLabel(status: pad.status)
+                }
+            }
+            Section {
+                Toggle(isOn: $followSleep) {
+                    Text("Suivre la veille du Mac")
+                    Text("L'iPad s'endort et se réveille avec le Mac.")
+                }
+            }
+            Section {
+                Toggle(isOn: $followVolume) {
+                    Text("Suivre un volume")
+                    Text("L'iPad se réveille quand ce disque apparaît, et s'endort quand il disparaît.")
+                }
+                if followVolume {
+                    Picker("Volume", selection: $volume) {
+                        Text("Choisir…").tag("")
+                        ForEach(volumeChoices, id: \.self) { Text($0).tag($0) }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Le volume choisi reste proposé même quand il est débranché.
+    private var volumeChoices: [String] {
+        volume.isEmpty || pad.volumes.contains(volume) ? pad.volumes : [volume] + pad.volumes
+    }
+}
+
+/// Fonctions que MyPadDock ajoute à dustyPad : une section par extension.
+struct ExtensionSettings: View {
+    let pad: PadController
+
+    @AppStorage(Prefs.showCover) private var showCover = false
+    @AppStorage(Prefs.syncPlugs) private var syncPlugs = false
+    @AppStorage(Prefs.autoSyncPlugs) private var autoSyncPlugs = false
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle(isOn: $showCover) {
+                    Text("Affichage custom")
+                    Text("Pochette seule, titre et artiste sur une ligne, position du morceau chaque seconde. Uniquement dans dustyPad eLe.")
+                }
+                .onChange(of: showCover) { pad.coverRelay.update() }
+                if showCover { RelayState(relay: pad.coverRelay) }
+            }
+            Section {
+                Toggle(isOn: $syncPlugs) {
+                    Text("Synchroniser les prises")
+                    Text("Recale les boutons dustyPad sur l'état réel des prises de Domicile.")
+                }
+                if syncPlugs {
+                    Picker(selection: $autoSyncPlugs) {
+                        Text("Manuelle").tag(false)
+                        Text("Toutes les 10 s").tag(true)
+                    } label: {
+                        Text("Mise à jour")
+                        Text("Manuelle : aussi au démarrage, au réveil de l'iPad et au lancement de dustyPad.")
+                    }
+                    PlugRow(plugs: pad.plugSync)
+                }
+            }
+        }
+    }
+}
+
+private struct PlugRow: View {
+    @ObservedObject var plugs: PlugSync
+
+    var body: some View {
+        LabeledContent {
+            Button("Actualiser") { plugs.update() }.disabled(plugs.isRunning)
+        } label: {
+            Text(plugs.summary).foregroundStyle(.secondary)
+        }
+    }
+}
+
+private struct RelayState: View {
+    @ObservedObject var relay: CoverRelay
+
+    var body: some View {
+        LabeledContent("État", value: relay.problem.map { "Échec : \($0)" } ?? (relay.isReady ? "Actif" : "Démarrage…"))
+    }
+}
+
+struct GeneralSettings: View {
+    let pad: PadController
+
+    @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Ouvrir au démarrage", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
+            }
+            Section {
+                LabeledContent("Guide de configuration de l'iPad") {
+                    Button("Ouvrir") { GuideWindow.show(pad: pad) }
+                }
+                LabeledContent("Journal") {
+                    Button("Ouvrir") { NSWorkspace.shared.open(PadController.logFile) }
+                }
+                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in
+            opensAtLogin = SMAppService.mainApp.status == .enabled // modifiable aussi dans Réglages Système
+        }
+    }
+
+    private func setOpensAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
+        } catch {
+            pad.log("Ouverture au démarrage : \(error.localizedDescription)")
+        }
+        opensAtLogin = SMAppService.mainApp.status == .enabled
+    }
+}

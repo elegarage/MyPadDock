@@ -11,6 +11,8 @@ final class PlugSync: ObservableObject {
     @Published private(set) var isRunning = false
     /// Résultat de la dernière mise à jour, affiché dans le panneau.
     @Published private(set) var message: String?
+    /// État à afficher à côté du bouton d'actualisation.
+    var summary: String { isRunning ? "Lecture…" : message ?? "Pas encore lu" }
 
     private let queue = DispatchQueue(label: "paddock.plugs", qos: .utility)
     private var isPaused: () -> Bool = { false }
@@ -164,6 +166,12 @@ struct DustyPad {
             return Plug(id: button.id, label: button.label, name: name)
         }
         return DustyPad(plugs: plugs, port: config.port, token: config.token)
+    }
+
+    /// Page custom avec la clé d'accès : l'iPad n'a pas de code à saisir. À ne jamais écrire dans le journal.
+    var pairedPage: String {
+        let key = token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? token
+        return "\(CoverRelay.address)/pad/?token=\(key)"
     }
 
     /// Boutons allumés. dustyPad envoie l'état complet à chaque nouvelle connexion.
