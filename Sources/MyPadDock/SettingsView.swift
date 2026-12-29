@@ -253,6 +253,26 @@ private struct RelayState: View {
     }
 }
 
+/// Version de dustyPad installée, et nouvelle version éventuelle.
+private struct UpdateRow: View {
+    @ObservedObject var updates: DustyPadUpdates
+
+    var body: some View {
+        LabeledContent {
+            if updates.available != nil { Button("Voir") { updates.openPage() } }
+            Button("Vérifier") { updates.check() }.disabled(updates.isChecking)
+        } label: {
+            Text("dustyPad \(updates.installed ?? "")")
+            if let release = updates.available {
+                Text("Version \(release.version) disponible. À installer à la main, après avoir vérifié les extensions.")
+            } else {
+                Text(updates.isChecking ? "Recherche…" : "\(updates.message). Recherche une nouvelle version chaque jour, sans l'installer.")
+            }
+            if updates.isUntested { Text("Extensions testées avec la version \(DustyPadUpdates.testedVersion).") }
+        }
+    }
+}
+
 struct GeneralSettings: View {
     let pad: PadController
 
@@ -263,6 +283,7 @@ struct GeneralSettings: View {
             Section {
                 Toggle("Ouvrir au démarrage", isOn: Binding(get: { opensAtLogin }, set: setOpensAtLogin))
             }
+            Section { UpdateRow(updates: pad.updates) }
             Section {
                 LabeledContent("Guide de configuration de l'iPad") {
                     Button("Ouvrir") { GuideWindow.show(pad: pad) }
@@ -270,7 +291,7 @@ struct GeneralSettings: View {
                 LabeledContent("Journal") {
                     Button("Ouvrir") { NSWorkspace.shared.open(PadController.logFile) }
                 }
-                LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
+                LabeledContent("Version de MyPadDock", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "–")
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { _ in

@@ -22,6 +22,7 @@ final class PadController: ObservableObject {
     private let activity: NSObjectProtocol
     let plugSync = PlugSync()
     let coverRelay = CoverRelay()
+    let updates = DustyPadUpdates()
 
     init() {
         Prefs.registerDefaults()
@@ -37,12 +38,16 @@ final class PadController: ObservableObject {
         // Au redémarrage, dustyPad oublie l'état de ses boutons.
         observe(NSWorkspace.didLaunchApplicationNotification) { [weak self] note in
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            if app?.bundleIdentifier == DustyPad.bundleIdentifier { self?.plugSync.update(after: 5, attempts: 3) }
+            if app?.bundleIdentifier == DustyPad.bundleIdentifier {
+                self?.plugSync.update(after: 5, attempts: 3)
+                self?.updates.check() // sa version a pu changer
+            }
         }
         plugSync.start(isPaused: { [weak self] in self?.status == .asleep },
                        log: { [weak self] in self?.log($0) })
 
         coverRelay.start(log: { [weak self] in self?.log($0) })
+        updates.start(log: { [weak self] in self?.log($0) })
 
         // Volume déjà là au lancement : aucun montage ne sera signalé.
         if let volume = Prefs.currentVolume, Volumes.isMounted(volume) {

@@ -25,6 +25,7 @@ struct PanelView: View {
                 PadButton(pad: pad)
             }
             if showCover { RelayProblem(relay: pad.coverRelay) }
+            UpdateNotice(updates: pad.updates)
             Divider()
             Button { pad.openDustyPad() } label: { Text("Ouvrir dustyPad").frame(maxWidth: .infinity) }
                 .help("Affiche la fenêtre de dustyPad pour modifier les blocs")
@@ -89,6 +90,27 @@ private struct RelayProblem: View {
     var body: some View {
         if let problem = relay.problem {
             Label("Affichage custom : \(problem)", systemImage: "exclamationmark.triangle")
+                .font(.subheadline)
+                .foregroundStyle(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+/// Annonce une nouvelle version de dustyPad, ou une version pas encore testée ; vide sinon.
+private struct UpdateNotice: View {
+    @ObservedObject var updates: DustyPadUpdates
+
+    var body: some View {
+        if let release = updates.available {
+            HStack {
+                Label("dustyPad \(release.version) disponible", systemImage: "arrow.down.circle").foregroundStyle(.orange)
+                Spacer()
+                Button("Voir") { updates.openPage() }
+            }
+            .font(.subheadline)
+        } else if updates.isUntested, let version = updates.installed {
+            Label("dustyPad \(version) : extensions pas encore testées", systemImage: "exclamationmark.triangle")
                 .font(.subheadline)
                 .foregroundStyle(.orange)
                 .fixedSize(horizontal: false, vertical: true)

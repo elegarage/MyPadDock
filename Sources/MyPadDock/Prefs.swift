@@ -10,6 +10,7 @@ enum Prefs {
     static let autoSyncPlugs = "autoSyncPlugs"
     static let showCover = "showCover"
     private static let names = "padNames"
+    private static let announced = "announcedDustyPad"
 
     private static let store = UserDefaults.standard
 
@@ -25,6 +26,15 @@ enum Prefs {
         get { store.dictionary(forKey: names) as? [String: String] ?? [:] }
         set { store.set(newValue, forKey: names) }
     }
+
+    /// Dernière version de dustyPad annoncée par une notification.
+    static var announcedDustyPad: String? {
+        get { store.string(forKey: announced) }
+        set { store.set(newValue, forKey: announced) }
+    }
+
+    /// Version fictive à annoncer, pour voir le rendu. Donnée au lancement (`-simulateUpdate 1.11.0`), jamais enregistrée.
+    static var simulatedUpdate: String? { store.string(forKey: "simulateUpdate") }
 
     static var currentHost: String {
         (store.string(forKey: host) ?? "").trimmingCharacters(in: .whitespaces)

@@ -80,6 +80,16 @@ ne marche que si MyPadDock est ouvert ; l'ancienne, sur le port 7341, passe dire
 L'icône de dustyPad peut être masquée, par exemple avec Bartender : le bouton **Ouvrir dustyPad** de MyPadDock
 affiche sa fenêtre. L'icône de MyPadDock s'estompe quand l'iPad est en veille et devient un triangle en cas de problème.
 
+## Suivre les mises à jour de dustyPad
+
+Une mise à jour de dustyPad peut casser les extensions : mieux vaut désactiver sa mise à jour automatique.
+MyPadDock cherche chaque jour la dernière version sur GitHub et prévient par une notification, une pastille rouge
+sur l'icône de la barre des menus et une ligne dans le panneau.
+Il ne télécharge et n'installe rien.
+
+Après une mise à jour, le panneau signale que les extensions n'ont pas été testées. Une fois vérifiées ou adaptées,
+changer `testedVersion` dans `DustyPadUpdates.swift` et recompiler.
+
 ## Configurer l'iPad de zéro
 
 Testé avec un iPad Air 1, iOS 12.5.8, Amethyst 1.1, Sonar 1.1.2 et Activator 1.9.13.
@@ -124,6 +134,14 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 
 `./build.sh` compile l'app dans `build/`.
 
+Pour simuler une nouvelle version de dustyPad, quitter MyPadDock puis :
+
+```bash
+open /Applications/MyPadDock.app --args -simulateUpdate 1.11.0
+```
+
+Quitter et rouvrir l'app normalement arrête la simulation.
+
 | Fichier | Rôle |
 |---|---|
 | `PadController.swift` | Écoute macOS et décide des ordres |
@@ -132,6 +150,7 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 | `PlugSync.swift` | Recale les boutons dustyPad sur l'état des prises |
 | `CoverRelay.swift` | Relaie dustyPad en ajoutant l'affichage custom |
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
+| `DustyPadUpdates.swift` | Prévient quand une nouvelle version de dustyPad sort |
 | `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
 | `MenuBarIcon.swift` | Dessine l'icône de la barre des menus |
 | `PadIcon.swift` | Dessine l'icône de la version custom sur l'iPad |
