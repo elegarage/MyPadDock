@@ -64,6 +64,9 @@ Facultatif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
 Les widgets « À l'écoute » d'une ligne (2×1 et plus) n'affichent alors que le titre et l'artiste,
 sous « Lecture en cours » ou « En pause ».
 
+Le bloc de position du morceau avance chaque seconde au lieu de toutes les 2 secondes, sans interroger davantage le Mac.
+Après une pause, il peut dépasser de quelques secondes avant de se recaler.
+
 En streaming, Music ne donne souvent aucune pochette : une icône de musique s'affiche à la place.
 
 MyPadDock relaie dustyPad sur le port 7342 et ajoute le style à sa page, sans modifier l'app. La nouvelle icône
@@ -125,6 +128,7 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 | `PadFinder.swift` | Cherche les iPad sur le réseau |
 | `PlugSync.swift` | Recale les boutons dustyPad sur l'état des prises |
 | `CoverRelay.swift` | Relaie dustyPad en ajoutant le style « pochette seule » |
+| `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
 | `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
 | `MenuBarIcon.swift` | Dessine l'icône de la barre des menus |
 | `PadIcon.swift` | Dessine l'icône de la version custom sur l'iPad |

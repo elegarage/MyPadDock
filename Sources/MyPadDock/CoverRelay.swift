@@ -2,6 +2,7 @@ import Foundation
 import Network
 
 /// Sert dustyPad sur un second port, en ajoutant le style « pochette seule » à sa page
+/// et en faisant avancer chaque seconde le temps du bloc « Piste ».
 ///
 /// Il écarte aussi les pochettes périmées ; tout le reste passe tel quel. dustyPad n'est pas modifié et reste joignable sur son port habituel.
 final class CoverRelay: ObservableObject {
@@ -152,6 +153,12 @@ final class CoverRelay: ObservableObject {
             sendPage(to: client, target: request[1], port: port)
             return
         }
+        if request[0] == "GET", request[1].components(separatedBy: "?")[0] == "/pad/pad.js" {
+            send(to: client, target: request[1], port: port, type: "application/javascript; charset=utf-8") {
+                SeekScript.apply(to: $0) ?? $0
+            }
+            return
+        }
 
         if request[0] == "GET", request[1].components(separatedBy: "?")[0] == Self.iconPath {
             respond(to: client, status: "200 OK", type: "image/png", body: PadIcon.png)
@@ -207,6 +214,16 @@ final class CoverRelay: ObservableObject {
     }
 
     private func sendPage(to client: NWConnection, target: String, port: Int) {
+        send(to: client, target: target, port: port, type: "text/html; charset=utf-8") {
+            // Icône et nom proposés par « Sur l'écran d'accueil », pour distinguer les deux versions.
+            $0.replacingOccurrences(of: "href=\"icon-180.png\"", with: "href=\"\(Self.iconPath)\"")
+                .replacingOccurrences(of: "content=\"dustyPad\"", with: "content=\"dustyPad eLe\"")
+                .replacingOccurrences(of: "</head>", with: Self.style + "\n</head>")
+        }
+    }
+
+    /// Envoie un fichier texte de dustyPad après l'avoir modifié.
+    private func send(to client: NWConnection, target: String, port: Int, type: String, edit: @escaping (String) -> String) {
         guard let url = URL(string: "http://127.0.0.1:\(port)\(target)") else { client.cancel(); return }
         let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
         URLSession.shared.dataTask(with: request) { [self] data, response, _ in
@@ -214,12 +231,7 @@ final class CoverRelay: ObservableObject {
                 respond(to: client, status: "502 Bad Gateway", body: Data("dustyPad ne répond pas.".utf8))
                 return
             }
-            let page = String(decoding: data, as: UTF8.self)
-                // Icône et nom proposés par « Sur l'écran d'accueil », pour distinguer les deux versions.
-                .replacingOccurrences(of: "href=\"icon-180.png\"", with: "href=\"\(Self.iconPath)\"")
-                .replacingOccurrences(of: "content=\"dustyPad\"", with: "content=\"dustyPad eLe\"")
-                .replacingOccurrences(of: "</head>", with: Self.style + "\n</head>")
-            respond(to: client, status: "200 OK", body: Data(page.utf8))
+            respond(to: client, status: "200 OK", type: type, body: Data(edit(String(decoding: data, as: UTF8.self)).utf8))
         }.resume()
     }
 
