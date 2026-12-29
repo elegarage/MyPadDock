@@ -8,9 +8,16 @@ struct MyPadDockApp: App {
         MenuBarExtra {
             PanelView(pad: pad)
         } label: {
-            Image(systemName: pad.status.symbol)
-                .accessibilityLabel("MyPadDock : \(pad.status.label)")
+            menuBarIcon.accessibilityLabel("MyPadDock : \(pad.status.label)")
         }
         .menuBarExtraStyle(.window)
+    }
+
+    private var menuBarIcon: Image {
+        switch pad.status {
+        case .unknown, .awake: Image(nsImage: MenuBarIcon.awake)
+        case .asleep: Image(nsImage: MenuBarIcon.asleep)
+        case .failed: Image(systemName: pad.status.symbol)
+        }
     }
 }

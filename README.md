@@ -69,6 +69,11 @@ En streaming, Music ne donne souvent aucune pochette : une icône de musique s'a
 MyPadDock relaie dustyPad sur le port 7342 et ajoute le style à sa page, sans modifier l'app. La nouvelle icône
 ne marche que si MyPadDock est ouvert ; l'ancienne, sur le port 7341, passe directement par dustyPad.
 
+## N'avoir qu'une icône dans la barre des menus
+
+L'icône de dustyPad peut être masquée, par exemple avec Bartender : le bouton **Ouvrir dustyPad** de MyPadDock
+affiche sa fenêtre. L'icône de MyPadDock s'estompe quand l'iPad est en veille et devient un triangle en cas de problème.
+
 ## Configurer l'iPad de zéro
 
 Testé avec un iPad Air 1, iOS 12.5.8, Amethyst 1.1, Sonar 1.1.2 et Activator 1.9.13.
@@ -121,6 +126,7 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 | `PlugSync.swift` | Recale les boutons dustyPad sur l'état des prises |
 | `CoverRelay.swift` | Relaie dustyPad en ajoutant le style « pochette seule » |
 | `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
+| `MenuBarIcon.swift` | Dessine l'icône de la barre des menus |
 | `PanelView.swift` | Fenêtre de la barre des menus |
 | `GuideView.swift` | Guide de configuration de l'iPad |
 | `Prefs.swift` | Réglages enregistrés et volumes montés |

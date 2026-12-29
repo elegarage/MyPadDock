@@ -19,6 +19,8 @@ struct PanelView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             header
+            Button(action: openDustyPad) { Text("Ouvrir dustyPad").frame(maxWidth: .infinity) }
+                .help("Affiche la fenêtre de dustyPad pour modifier les blocs")
             Divider()
             connection
             Divider()
@@ -180,6 +182,18 @@ struct PanelView: View {
             Button("Journal") { NSWorkspace.shared.open(PadController.logFile) }
             Spacer()
             Button("Quitter") { NSApp.terminate(nil) }
+        }
+    }
+
+    /// Fonctionne aussi quand dustyPad tourne déjà : il réaffiche alors sa fenêtre.
+    private func openDustyPad() {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: DustyPad.bundleIdentifier) else {
+            pad.log("dustyPad est introuvable")
+            return
+        }
+        NSWorkspace.shared.openApplication(at: app, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+            guard let error else { return }
+            DispatchQueue.main.async { pad.log("Ouverture de dustyPad : \(error.localizedDescription)") }
         }
     }
 
