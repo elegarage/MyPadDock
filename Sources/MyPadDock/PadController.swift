@@ -113,7 +113,11 @@ final class PadController: ObservableObject {
         switch result {
         case .success(let newStatus):
             status = newStatus
-            log(command == .sleep ? "iPad en veille" : "iPad réveillé")
+            switch command {
+            case .sleep: log("iPad en veille")
+            case .openPage: log("Page ouverte dans Safari, sur l'iPad")
+            case .check, .wake: log("iPad réveillé")
+            }
             if command == .wake { plugSync.update(after: 3, attempts: 3) } // les prises ont pu changer entre-temps
         case .failure(let error):
             status = .failed(error.message)

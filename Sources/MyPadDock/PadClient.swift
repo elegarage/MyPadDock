@@ -20,6 +20,8 @@ struct PadError: Error {
 enum PadClient {
     enum Command: String {
         case check, sleep, wake
+        /// Réveille l'iPad et ouvre la version custom de dustyPad dans Safari.
+        case openPage
 
         /// "sleepbutton" est une bascule : l'état est vérifié avant pour ne jamais faire l'inverse.
         var script: String {
@@ -38,8 +40,13 @@ enum PadClient {
                 activator send libactivator.system.homebutton; sleep 1; \
                 activator send libactivator.lockscreen.dismiss; fi
                 """
+            case .openPage:
+                return Command.wake.script + "; command -v uiopen >/dev/null || exit 126; uiopen --url '\(CoverRelay.address)/pad/'"
             }
         }
+
+        /// Le réveil et l'ouverture s'enchaînent dans la même commande.
+        var timeout: Double { self == .openPage ? 15 : 8 }
     }
 
     static let keyPath = NSHomeDirectory() + "/.ssh/dustypad_ipad"
@@ -49,7 +56,7 @@ enum PadClient {
     }
 
     /// Bloquant : à appeler hors du thread principal, sauf juste avant la veille du Mac.
-    static func run(_ command: Command, timeout: Double = 8) -> Result<PadStatus, PadError> {
+    static func run(_ command: Command, timeout: Double? = nil) -> Result<PadStatus, PadError> {
         let host = Prefs.currentHost
         guard isValidHost(host) else {
             return .failure(PadError(message: "Adresse de l'iPad à renseigner", retryable: false))
@@ -74,7 +81,7 @@ enum PadClient {
         do { try ssh.run() } catch {
             return .failure(PadError(message: error.localizedDescription, retryable: false))
         }
-        if done.wait(timeout: .now() + timeout) == .timedOut {
+        if done.wait(timeout: .now() + (timeout ?? command.timeout)) == .timedOut {
             ssh.terminate()
             return .failure(PadError(message: "L'iPad ne répond pas", retryable: true))
         }
@@ -87,7 +94,7 @@ enum PadClient {
         }
         switch command {
         case .sleep: return .success(.asleep)
-        case .wake: return .success(.awake)
+        case .wake, .openPage: return .success(.awake)
         case .check:
             let lines = text(output).split(separator: "\n").map(String.init) // état, puis nom
             if lines.count > 1 { Prefs.padNames[host] = lines[1] }
@@ -98,6 +105,9 @@ enum PadClient {
     private static func explain(status: Int32, stderr: String) -> PadError {
         if status == 127 {
             return PadError(message: "Activator absent de l'iPad", retryable: false)
+        }
+        if status == 126 {
+            return PadError(message: "uiopen absent de l'iPad", retryable: false)
         }
         if stderr.contains("Connection refused") {
             return PadError(message: "SSH fermé : relance le jailbreak", retryable: true)

@@ -58,7 +58,8 @@ Facultatif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
 
 1. Dans dustyPad, ajouter un second widget « À l'écoute », d'au moins 2×2.
 2. Dans MyPadDock, activer **Pochette seule**, Music ouvert, et accepter l'accès à Music.
-3. Sur l'iPad, ouvrir `http://dustypad.local:7342` dans Safari, puis Partager > Sur l'écran d'accueil.
+3. Cliquer sur **Ouvrir sur l'iPad** (ou ouvrir `http://dustypad.local:7342` dans Safari, sur l'iPad),
+   puis Partager > Sur l'écran d'accueil. iOS interdit d'ajouter l'icône à distance.
    L'icône a un point cyan et s'appelle « dustyPad eLe ». Appairer **depuis cette nouvelle icône**, et garder l'ancienne en secours.
 
 Les widgets « À l'écoute » d'une ligne (2×1 et plus) n'affichent alors que le titre et l'artiste,

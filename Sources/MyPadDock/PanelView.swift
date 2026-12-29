@@ -142,7 +142,7 @@ struct PanelView: View {
             SwitchRow("Pochette seule", isOn: $showCover)
                 .help("Bloc « À l'écoute » : la pochette seule en 2×2 ou plus, le titre et l'artiste seuls sur une ligne")
                 .onChange(of: showCover) { pad.coverRelay.update() }
-            if showCover { CoverOptions(relay: pad.coverRelay) }
+            if showCover { CoverOptions(pad: pad, relay: pad.coverRelay) }
             SwitchRow("Suivre un volume", isOn: $followVolume)
             if followVolume { volumeOptions }
         }
@@ -238,17 +238,21 @@ private struct PlugOptions: View {
     }
 }
 
-/// Adresse à ouvrir sur l'iPad pour afficher la pochette seule.
+/// Ouvre sur l'iPad la page à ajouter à l'écran d'accueil.
 private struct CoverOptions: View {
+    let pad: PadController
     @ObservedObject var relay: CoverRelay
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(relay.problem.map { "Échec : \($0)" } ?? (relay.isReady ? "À ouvrir dans Safari, sur l'iPad :" : "Démarrage…"))
+        HStack {
+            Text(relay.problem.map { "Échec : \($0)" } ?? (relay.isReady ? "Puis Partager > Sur l'écran d'accueil" : "Démarrage…"))
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if relay.isReady { Text(CoverRelay.address).textSelection(.enabled) }
+            Spacer()
+            Button("Ouvrir sur l'iPad") { pad.order(.openPage, reason: "Ouverture de dustyPad eLe", attempts: 1) }
+                .disabled(!relay.isReady)
+                .help("Ouvre \(CoverRelay.address) dans Safari")
         }
         .attachedToRowAbove()
     }
