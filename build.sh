@@ -4,7 +4,7 @@
 set -e
 cd "${0:A:h}"
 app=build/MyPadDock.app
-version=1.5.0
+version=1.6.0
 
 swift build -c release
 rm -rf "$app"
@@ -27,6 +27,8 @@ cat > "$app/Contents/Info.plist" <<PLIST
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
+  <key>NSAppleEventsUsageDescription</key>
+  <string>MyPadDock vérifie si le morceau en cours a une pochette.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>MyPadDock contacte ton iPad pour l'endormir et le réveiller.</string>
 </dict></plist>

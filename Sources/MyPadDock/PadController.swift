@@ -21,6 +21,7 @@ final class PadController: ObservableObject {
     private var checking = false
     private let activity: NSObjectProtocol
     let plugSync = PlugSync()
+    let coverRelay = CoverRelay()
 
     init() {
         Prefs.registerDefaults()
@@ -40,6 +41,8 @@ final class PadController: ObservableObject {
         }
         plugSync.start(isPaused: { [weak self] in self?.status == .asleep },
                        log: { [weak self] in self?.log($0) })
+
+        coverRelay.start(log: { [weak self] in self?.log($0) })
 
         // Volume déjà là au lancement : aucun montage ne sera signalé.
         if let volume = Prefs.currentVolume, Volumes.isMounted(volume) {

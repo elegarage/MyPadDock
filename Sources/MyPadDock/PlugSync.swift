@@ -145,7 +145,7 @@ struct DustyPad {
     }
 
     let plugs: [Plug]
-    private let port: Int
+    let port: Int
     private let token: String
 
     /// Relu à chaque passage : les boutons peuvent changer dans dustyPad.

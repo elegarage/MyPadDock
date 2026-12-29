@@ -11,6 +11,7 @@ struct PanelView: View {
     @AppStorage(Prefs.followSleep) private var followSleep = true
     @AppStorage(Prefs.delay) private var delay = 1.0
     @AppStorage(Prefs.syncPlugs) private var syncPlugs = false
+    @AppStorage(Prefs.showCover) private var showCover = false
     /// Adresse affichée, différente de `host` tant qu'elle n'est pas activée.
     @State private var draft = Prefs.currentHost
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
@@ -136,6 +137,10 @@ struct PanelView: View {
             SwitchRow("Synchroniser les prises", isOn: $syncPlugs)
                 .help("Recale les boutons dustyPad sur l'état réel des prises de Domicile")
             if syncPlugs { PlugOptions(plugs: pad.plugSync) }
+            SwitchRow("Pochette seule", isOn: $showCover)
+                .help("Bloc « À l'écoute » : la pochette seule en 2×2 ou plus, le titre et l'artiste seuls sur une ligne")
+                .onChange(of: showCover) { pad.coverRelay.update() }
+            if showCover { CoverOptions(relay: pad.coverRelay) }
             SwitchRow("Suivre un volume", isOn: $followVolume)
             if followVolume { volumeOptions }
         }
@@ -214,6 +219,22 @@ private struct PlugOptions: View {
                 Spacer()
                 Button("Actualiser") { plugs.update() }.disabled(plugs.isRunning)
             }
+        }
+        .attachedToRowAbove()
+    }
+}
+
+/// Adresse à ouvrir sur l'iPad pour afficher la pochette seule.
+private struct CoverOptions: View {
+    @ObservedObject var relay: CoverRelay
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(relay.problem.map { "Échec : \($0)" } ?? (relay.isReady ? "À ouvrir dans Safari, sur l'iPad :" : "Démarrage…"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            if relay.isReady { Text(CoverRelay.address).textSelection(.enabled) }
         }
         .attachedToRowAbove()
     }

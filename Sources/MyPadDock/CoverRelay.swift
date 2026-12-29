@@ -1,0 +1,268 @@
+import Foundation
+import Network
+
+/// Sert dustyPad sur un second port, en ajoutant le style « pochette seule » à sa page.
+///
+/// Il écarte aussi les pochettes périmées ; tout le reste passe tel quel. dustyPad n'est pas modifié et reste joignable sur son port habituel.
+final class CoverRelay: ObservableObject {
+    static let port: NWEndpoint.Port = 7342
+    static let address = "http://dustypad.local:\(port)"
+
+    /// Vrai quand l'iPad peut se connecter.
+    @Published private(set) var isReady = false
+    /// Raison pour laquelle le relais ne démarre pas.
+    @Published private(set) var problem: String?
+
+    private static let maxHeadSize = 64 * 1024
+    private static let headEnd = Data("\r\n\r\n".utf8)
+
+    /// Bloc « À l'écoute » d'au moins 2×2 : la pochette seule, ou une icône discrète s'il n'y en a pas.
+    /// Sur une ligne (2×1 et plus) : le titre et l'artiste, sous « Lecture en cours » ou « En pause ».
+    private static let style = """
+    <style>
+    .t-nowplaying.shape-big { padding: 0 !important; background: none !important; border: 0 !important; \
+    box-shadow: none !important; overflow: hidden; }
+    .t-nowplaying.shape-big:before, .t-nowplaying.shape-big:after, .t-nowplaying.shape-big .tag, \
+    .t-nowplaying.shape-big .np-text, .t-nowplaying.shape-big .np-eq { display: none !important; }
+    .t-nowplaying.shape-big .np-art { position: absolute; left: 0; top: 0; width: 100%; height: 100%; \
+    margin: 0; border: 0; border-radius: 0; }
+    .t-nowplaying.shape-big .np-icon { position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; \
+    margin: -32px 0 0 -32px; opacity: .4; }
+    .t-nowplaying.shape-wide .np-art, .t-nowplaying.shape-wide .np-icon, \
+    .t-nowplaying.shape-wide .np-app, .t-nowplaying.shape-wide .np-eq { display: none !important; }
+    .t-nowplaying.shape-wide .tag { font-size: 0; }
+    .t-nowplaying.shape-wide .tag:before, .t-nowplaying.shape-wide .tag:after { font-size: 11px; letter-spacing: .2em; }
+    .t-nowplaying.shape-wide .tag:after { content: "En pause"; }
+    .t-nowplaying.shape-wide.playing .tag:after { content: "Lecture en cours"; }
+    </style>
+    """
+
+    private let queue = DispatchQueue(label: "paddock.relay", qos: .userInitiated)
+    private var listener: NWListener?
+    private var log: (String) -> Void = { _ in }
+    private var lastProblem: String?
+    private var musicIsUnreachable = false
+
+    /// `log` est appelé sur le thread principal.
+    func start(log: @escaping (String) -> Void) {
+        self.log = log
+        update()
+    }
+
+    /// Ouvre ou ferme le relais selon le réglage.
+    func update() {
+        queue.async { [self] in
+            if Prefs.showsCover {
+                if listener == nil {
+                    listen()
+                    // Fait apparaître la demande d'accès à Music dès l'activation, pas au premier morceau.
+                    checkArtwork(timeout: 60) { _ in }
+                }
+            } else {
+                listener?.cancel()
+                listener = nil
+                report(ready: false, problem: nil)
+            }
+        }
+    }
+
+    // MARK: Écoute
+
+    private func listen() {
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        tcp.enableKeepalive = true // libère les connexions d'un iPad qui s'est endormi
+        tcp.keepaliveIdle = 60
+        let parameters = NWParameters(tls: nil, tcp: tcp)
+        parameters.allowLocalEndpointReuse = true
+        // dustyPad n'écoute qu'en IPv4.
+        (parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options)?.version = .v4
+
+        guard let new = try? NWListener(using: parameters, on: Self.port) else {
+            retry(after: "port \(Self.port) indisponible")
+            return
+        }
+        listener = new
+        new.newConnectionHandler = { [weak self] client in self?.accept(client) }
+        new.stateUpdateHandler = { [weak self, weak new] state in
+            guard let self, let new, self.listener === new else { return }
+            switch state {
+            case .ready:
+                self.report(ready: true, problem: nil)
+            case .failed(let error), .waiting(let error):
+                new.cancel()
+                self.listener = nil
+                self.retry(after: error == .posix(.EADDRINUSE)
+                    ? "port \(Self.port) déjà utilisé" : error.localizedDescription)
+            default:
+                break
+            }
+        }
+        new.start(queue: queue)
+    }
+
+    private func retry(after problem: String) {
+        report(ready: false, problem: problem)
+        queue.asyncAfter(deadline: .now() + 5) { [weak self] in self?.update() }
+    }
+
+    private func report(ready: Bool, problem: String?) {
+        let isNew = problem != lastProblem
+        lastProblem = problem
+        DispatchQueue.main.async {
+            self.isReady = ready
+            self.problem = problem
+            if isNew, let problem { self.log("Pochette : \(problem)") }
+        }
+    }
+
+    // MARK: Connexions
+
+    private func accept(_ client: NWConnection) {
+        client.start(queue: queue)
+        readHead(from: client, received: Data())
+    }
+
+    private func readHead(from client: NWConnection, received: Data) {
+        client.receive(minimumIncompleteLength: 1, maximumLength: Self.maxHeadSize) { [weak self] data, _, isDone, error in
+            guard let self else { client.cancel(); return }
+            let all = received + (data ?? Data())
+            if let end = all.range(of: Self.headEnd) {
+                self.handle(client, head: all[..<end.lowerBound], rest: all[end.upperBound...])
+            } else if isDone || error != nil || all.count > Self.maxHeadSize {
+                client.cancel()
+            } else {
+                self.readHead(from: client, received: all)
+            }
+        }
+    }
+
+    private func handle(_ client: NWConnection, head: Data, rest: Data) {
+        // ISO Latin 1 conserve chaque octet à l'identique.
+        guard let text = String(data: head, encoding: .isoLatin1), let port = try? DustyPad.load().port else {
+            respond(to: client, status: "502 Bad Gateway", body: Data("dustyPad est introuvable.".utf8))
+            return
+        }
+        var lines = text.components(separatedBy: "\r\n")
+        let request = lines.removeFirst().split(separator: " ").map(String.init)
+        guard request.count == 3 else { client.cancel(); return }
+
+        if request[0] == "GET", ["/pad/", "/pad/index.html"].contains(request[1].components(separatedBy: "?")[0]) {
+            sendPage(to: client, target: request[1], port: port)
+            return
+        }
+
+        if request[0] == "GET", Self.isMusicArtwork(request[1]) {
+            checkArtwork(timeout: 5) { [self] answer in
+                if answer == .available {
+                    forward(client, request: request, headers: lines, rest: rest, port: port)
+                } else {
+                    // La page affiche alors son icône de musique.
+                    respond(to: client, status: "404 Not Found", body: Data())
+                }
+            }
+            return
+        }
+        forward(client, request: request, headers: lines, rest: rest, port: port)
+    }
+
+    /// Vrai pour la pochette d'un morceau lu dans Music ; celles de Spotify sont toujours à jour.
+    private static func isMusicArtwork(_ target: String) -> Bool {
+        guard let url = URLComponents(string: target), url.path == "/api/pad/artwork" else { return false }
+        return url.queryItems?.first { $0.name == "k" }?.value?.hasPrefix("Music|") == true
+    }
+
+    /// Interroge Music hors de la file du relais, puis répond dessus.
+    private func checkArtwork(timeout: Double, then: @escaping (MusicArtwork.Answer) -> Void) {
+        DispatchQueue.global(qos: .userInitiated).async { [self] in
+            let answer = MusicArtwork.check(timeout: timeout)
+            queue.async { [self] in
+                let isUnreachable = answer == .unknown
+                if isUnreachable, !musicIsUnreachable {
+                    DispatchQueue.main.async {
+                        self.log("Pochette : Music ne répond pas (vérifier Confidentialité et sécurité > Automatisation)")
+                    }
+                }
+                musicIsUnreachable = isUnreachable
+                then(answer)
+            }
+        }
+    }
+
+    private func forward(_ client: NWConnection, request: [String], headers: [String], rest: Data, port: Int) {
+        var lines = headers
+        func name(_ line: String) -> String { line.prefix { $0 != ":" }.lowercased() }
+        if !lines.contains(where: { name($0) == "upgrade" }) {
+            // Une requête par connexion : inutile de découper les suivantes.
+            lines.removeAll { ["connection", "keep-alive"].contains(name($0)) }
+            lines.append("Connection: close")
+        }
+        let newHead = ([request.joined(separator: " ")] + lines).joined(separator: "\r\n")
+        tunnel(client, to: port, first: Data(newHead.unicodeScalars.map { UInt8(truncatingIfNeeded: $0.value) }) + Self.headEnd + rest)
+    }
+
+    private func sendPage(to client: NWConnection, target: String, port: Int) {
+        guard let url = URL(string: "http://127.0.0.1:\(port)\(target)") else { client.cancel(); return }
+        let request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        URLSession.shared.dataTask(with: request) { [self] data, response, _ in
+            guard let data, (response as? HTTPURLResponse)?.statusCode == 200 else {
+                respond(to: client, status: "502 Bad Gateway", body: Data("dustyPad ne répond pas.".utf8))
+                return
+            }
+            let page = String(decoding: data, as: UTF8.self)
+                .replacingOccurrences(of: "</head>", with: Self.style + "\n</head>")
+            respond(to: client, status: "200 OK", body: Data(page.utf8))
+        }.resume()
+    }
+
+    private func respond(to client: NWConnection, status: String, body: Data) {
+        let head = """
+        HTTP/1.1 \(status)\r
+        Content-Type: text/html; charset=utf-8\r
+        Content-Length: \(body.count)\r
+        Cache-Control: no-store\r
+        Connection: close\r
+        \r\n
+        """
+        client.send(content: Data(head.utf8) + body, contentContext: .finalMessage, isComplete: true,
+                    completion: .contentProcessed { _ in client.cancel() })
+    }
+
+    private func tunnel(_ client: NWConnection, to port: Int, first: Data) {
+        // Passer par l'adresse que l'iPad a jointe : en 127.0.0.1, dustyPad ne le compterait pas comme connecté.
+        var host = NWEndpoint.Host.ipv4(.loopback)
+        if case .hostPort(let local, _)? = client.currentPath?.localEndpoint { host = local }
+        guard let port = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { client.cancel(); return }
+
+        let server = NWConnection(host: host, port: port, using: .tcp)
+        server.stateUpdateHandler = { state in
+            switch state {
+            case .failed, .waiting: // dustyPad fermé
+                server.cancel()
+                client.cancel()
+            case .cancelled:
+                server.stateUpdateHandler = nil
+            default:
+                break
+            }
+        }
+        server.start(queue: queue)
+        server.send(content: first, completion: .contentProcessed { _ in })
+        Self.pipe(from: client, to: server)
+        Self.pipe(from: server, to: client)
+    }
+
+    /// Copie jusqu'à la fermeture d'un côté, puis ferme les deux.
+    private static func pipe(from source: NWConnection, to target: NWConnection) {
+        source.receive(minimumIncompleteLength: 1, maximumLength: 64 * 1024) { data, _, isDone, error in
+            let isOver = isDone || error != nil
+            guard let data, !data.isEmpty else {
+                if isOver { source.cancel(); target.cancel() } else { pipe(from: source, to: target) }
+                return
+            }
+            target.send(content: data, completion: .contentProcessed { sendError in
+                if isOver || sendError != nil { source.cancel(); target.cancel() } else { pipe(from: source, to: target) }
+            })
+        }
+    }
+}

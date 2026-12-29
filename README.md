@@ -52,6 +52,23 @@ Deux modes :
 MyPadDock utilise une interface interne
 de dustyPad, qu'une mise à jour peut casser : les boutons marchent alors toujours, mais sans correction.
 
+## Afficher la pochette seule
+
+Facultatif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
+
+1. Dans dustyPad, ajouter un second widget « À l'écoute », d'au moins 2×2.
+2. Dans MyPadDock, activer **Pochette seule**, Music ouvert, et accepter l'accès à Music.
+3. Sur l'iPad, ouvrir `http://dustypad.local:7342` dans Safari, puis Partager > Sur l'écran d'accueil.
+   Appairer **depuis cette nouvelle icône**, et garder l'ancienne en secours.
+
+Les widgets « À l'écoute » d'une ligne (2×1 et plus) n'affichent alors que le titre et l'artiste,
+sous « Lecture en cours » ou « En pause ».
+
+En streaming, Music ne donne souvent aucune pochette : une icône de musique s'affiche à la place.
+
+MyPadDock relaie dustyPad sur le port 7342 et ajoute le style à sa page, sans modifier l'app. La nouvelle icône
+ne marche que si MyPadDock est ouvert ; l'ancienne, sur le port 7341, passe directement par dustyPad.
+
 ## Configurer l'iPad de zéro
 
 Testé avec un iPad Air 1, iOS 12.5.8, Amethyst 1.1, Sonar 1.1.2 et Activator 1.9.13.
@@ -102,6 +119,8 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 | `PadClient.swift` | Envoie les ordres à l'iPad en SSH |
 | `PadFinder.swift` | Cherche les iPad sur le réseau |
 | `PlugSync.swift` | Recale les boutons dustyPad sur l'état des prises |
+| `CoverRelay.swift` | Relaie dustyPad en ajoutant le style « pochette seule » |
+| `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
 | `PanelView.swift` | Fenêtre de la barre des menus |
 | `GuideView.swift` | Guide de configuration de l'iPad |
 | `Prefs.swift` | Réglages enregistrés et volumes montés |

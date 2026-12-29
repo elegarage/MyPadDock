@@ -9,6 +9,7 @@ enum Prefs {
     static let delay = "delay"
     static let syncPlugs = "syncPlugs"
     static let autoSyncPlugs = "autoSyncPlugs"
+    static let showCover = "showCover"
     private static let names = "padNames"
 
     private static let store = UserDefaults.standard
@@ -16,6 +17,7 @@ enum Prefs {
     static func registerDefaults() {
         store.register(defaults: [
             host: "", followVolume: true, volume: "", followSleep: true, delay: 1.0, syncPlugs: false, autoSyncPlugs: false,
+            showCover: false,
         ])
     }
 
@@ -36,6 +38,7 @@ enum Prefs {
     static var followsSleep: Bool { store.bool(forKey: followSleep) }
     static var syncsPlugs: Bool { store.bool(forKey: syncPlugs) }
     static var autoSyncsPlugs: Bool { store.bool(forKey: autoSyncPlugs) }
+    static var showsCover: Bool { store.bool(forKey: showCover) }
     static var currentDelay: Double { min(max(store.double(forKey: delay), 0), 60) }
 }
 
