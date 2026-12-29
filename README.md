@@ -59,7 +59,7 @@ Facultatif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
 1. Dans dustyPad, ajouter un second widget « À l'écoute », d'au moins 2×2.
 2. Dans MyPadDock, activer **Pochette seule**, Music ouvert, et accepter l'accès à Music.
 3. Sur l'iPad, ouvrir `http://dustypad.local:7342` dans Safari, puis Partager > Sur l'écran d'accueil.
-   Appairer **depuis cette nouvelle icône**, et garder l'ancienne en secours.
+   L'icône a un point cyan et s'appelle « dustyPad eLe ». Appairer **depuis cette nouvelle icône**, et garder l'ancienne en secours.
 
 Les widgets « À l'écoute » d'une ligne (2×1 et plus) n'affichent alors que le titre et l'artiste,
 sous « Lecture en cours » ou « En pause ».
@@ -127,6 +127,7 @@ Désactiver **Ouvrir au démarrage**, quitter l'app, puis la mettre à la Corbei
 | `CoverRelay.swift` | Relaie dustyPad en ajoutant le style « pochette seule » |
 | `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
 | `MenuBarIcon.swift` | Dessine l'icône de la barre des menus |
+| `PadIcon.swift` | Dessine l'icône de la version custom sur l'iPad |
 | `PanelView.swift` | Fenêtre de la barre des menus |
 | `GuideView.swift` | Guide de configuration de l'iPad |
 | `Prefs.swift` | Réglages enregistrés et volumes montés |

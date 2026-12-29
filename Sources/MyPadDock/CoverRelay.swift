@@ -1,7 +1,7 @@
 import Foundation
 import Network
 
-/// Sert dustyPad sur un second port, en ajoutant le style « pochette seule » à sa page.
+/// Sert dustyPad sur un second port, en ajoutant le style « pochette seule » à sa page
 ///
 /// Il écarte aussi les pochettes périmées ; tout le reste passe tel quel. dustyPad n'est pas modifié et reste joignable sur son port habituel.
 final class CoverRelay: ObservableObject {
@@ -14,6 +14,7 @@ final class CoverRelay: ObservableObject {
     @Published private(set) var problem: String?
 
     private static let maxHeadSize = 64 * 1024
+    private static let iconPath = "/pad/icon-mypaddock.png"
     private static let headEnd = Data("\r\n\r\n".utf8)
 
     /// Bloc « À l'écoute » d'au moins 2×2 : la pochette seule, ou une icône discrète s'il n'y en a pas.
@@ -152,6 +153,10 @@ final class CoverRelay: ObservableObject {
             return
         }
 
+        if request[0] == "GET", request[1].components(separatedBy: "?")[0] == Self.iconPath {
+            respond(to: client, status: "200 OK", type: "image/png", body: PadIcon.png)
+            return
+        }
         if request[0] == "GET", Self.isMusicArtwork(request[1]) {
             checkArtwork(timeout: 5) { [self] answer in
                 if answer == .available {
@@ -210,15 +215,18 @@ final class CoverRelay: ObservableObject {
                 return
             }
             let page = String(decoding: data, as: UTF8.self)
+                // Icône et nom proposés par « Sur l'écran d'accueil », pour distinguer les deux versions.
+                .replacingOccurrences(of: "href=\"icon-180.png\"", with: "href=\"\(Self.iconPath)\"")
+                .replacingOccurrences(of: "content=\"dustyPad\"", with: "content=\"dustyPad eLe\"")
                 .replacingOccurrences(of: "</head>", with: Self.style + "\n</head>")
             respond(to: client, status: "200 OK", body: Data(page.utf8))
         }.resume()
     }
 
-    private func respond(to client: NWConnection, status: String, body: Data) {
+    private func respond(to client: NWConnection, status: String, type: String = "text/html; charset=utf-8", body: Data) {
         let head = """
         HTTP/1.1 \(status)\r
-        Content-Type: text/html; charset=utf-8\r
+        Content-Type: \(type)\r
         Content-Length: \(body.count)\r
         Cache-Control: no-store\r
         Connection: close\r
