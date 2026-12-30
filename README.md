@@ -78,6 +78,17 @@ En streaming, Music ne donne souvent aucune pochette : une icône de musique s'a
 MyPadDock relaie dustyPad sur le port 7342 et ajoute le style à sa page, sans modifier l'app. La nouvelle icône
 ne marche que si MyPadDock est ouvert ; l'ancienne, sur le port 7341, passe directement par dustyPad.
 
+## Exclure des sorties audio
+
+macOS ne permet pas de masquer une sortie, par exemple celle d'un dock. Dans Réglages… > Extensions,
+section **Sorties audio**, décocher celles à ne jamais utiliser.
+
+Dans dustyPad, laisser le bouton « Sortie audio » sur **Next output** : il passe d'une sortie autorisée à l'autre.
+Une sortie exclue est quittée aussitôt, même choisie par macOS ou à la main dans les réglages Son.
+Après un branchement, le son revient sur la sortie d'avant. Une nouvelle sortie est autorisée par défaut.
+
+Ne marche que si MyPadDock est ouvert. La sortie exclue reste visible dans macOS.
+
 ## N'avoir qu'une icône dans la barre des menus
 
 L'icône de dustyPad peut être masquée, par exemple avec Bartender : le bouton **Ouvrir dustyPad** de MyPadDock
@@ -154,6 +165,7 @@ Quitter et rouvrir l'app normalement arrête la simulation.
 | `PressWatcher.swift` | Repère les appuis sur les boutons des prises |
 | `CoverRelay.swift` | Relaie dustyPad en ajoutant l'affichage custom |
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
+| `AudioOutputs.swift` | Quitte les sorties audio exclues |
 | `DustyPadUpdates.swift` | Prévient quand une nouvelle version de dustyPad sort |
 | `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
 | `MenuBarIcon.swift` | Dessine l'icône de la barre des menus |

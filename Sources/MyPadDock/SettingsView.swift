@@ -230,7 +230,37 @@ struct ExtensionSettings: View {
                     PlugRow(plugs: pad.plugSync)
                 }
             }
+            AudioOutputSection(outputs: pad.audioOutputs)
         }
+    }
+}
+
+/// Sorties audio autorisées, avec celles qui sont exclues mais débranchées.
+private struct AudioOutputSection: View {
+    @ObservedObject var outputs: AudioOutputs
+
+    var body: some View {
+        Section {
+            ForEach(outputs.available) { row($0.uid, $0.name, isConnected: true) }
+            ForEach(disconnected, id: \.key) { row($0.key, $0.value, isConnected: false) }
+        } header: {
+            Text("Sorties audio")
+            Text("Une sortie décochée n'est jamais utilisée : le bouton « Sortie audio » de dustyPad la saute, et le Mac la quitte aussitôt.")
+        }
+    }
+
+    private var disconnected: [(key: String, value: String)] {
+        outputs.excluded.filter { item in !outputs.available.contains { $0.uid == item.key } }.sorted { $0.value < $1.value }
+    }
+
+    private func row(_ uid: String, _ name: String, isConnected: Bool) -> some View {
+        Toggle(isOn: Binding(get: { outputs.isAllowed(uid) },
+                             set: { outputs.setAllowed($0, uid: uid, name: name) })) {
+            Text(name)
+            if !isConnected { Text("Débranchée") }
+        }
+        .toggleStyle(.checkbox)
+        .disabled(outputs.isAllowed(uid) && !outputs.canExclude(uid))
     }
 }
 

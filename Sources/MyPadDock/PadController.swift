@@ -23,6 +23,7 @@ final class PadController: ObservableObject {
     let plugSync = PlugSync()
     let coverRelay = CoverRelay()
     let updates = DustyPadUpdates()
+    let audioOutputs = AudioOutputs()
 
     init() {
         Prefs.registerDefaults()
@@ -48,6 +49,7 @@ final class PadController: ObservableObject {
 
         coverRelay.start(log: { [weak self] in self?.log($0) })
         updates.start(log: { [weak self] in self?.log($0) })
+        audioOutputs.start(log: { [weak self] in self?.log($0) })
 
         // Volume déjà là au lancement : aucun montage ne sera signalé.
         if let volume = Prefs.currentVolume, Volumes.isMounted(volume) {

@@ -11,6 +11,7 @@ enum Prefs {
     static let showCover = "showCover"
     private static let names = "padNames"
     private static let announced = "announcedDustyPad"
+    private static let excluded = "excludedOutputs"
 
     private static let store = UserDefaults.standard
 
@@ -25,6 +26,12 @@ enum Prefs {
     static var padNames: [String: String] {
         get { store.dictionary(forKey: names) as? [String: String] ?? [:] }
         set { store.set(newValue, forKey: names) }
+    }
+
+    /// Noms des sorties audio à ne jamais utiliser, par identifiant Core Audio.
+    static var excludedOutputs: [String: String] {
+        get { store.dictionary(forKey: excluded) as? [String: String] ?? [:] }
+        set { store.set(newValue, forKey: excluded) }
     }
 
     /// Dernière version de dustyPad annoncée par une notification.
