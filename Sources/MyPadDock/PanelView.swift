@@ -4,7 +4,6 @@ import SwiftUI
 struct PanelView: View {
     @ObservedObject var pad: PadController
 
-    @AppStorage(Prefs.syncPlugs) private var syncPlugs = false
     @AppStorage(Prefs.showCover) private var showCover = false
 
     var body: some View {
@@ -29,7 +28,7 @@ struct PanelView: View {
             Divider()
             Button { pad.openDustyPad() } label: { Text("Ouvrir dustyPad").frame(maxWidth: .infinity) }
                 .help("Affiche la fenêtre de dustyPad pour modifier les blocs")
-            if syncPlugs { PlugRefresh(plugs: pad.plugSync) }
+            if showCover { OpenOnPad(pad: pad, relay: pad.coverRelay) }
             Divider()
             HStack {
                 Button("Réglages…") { SettingsWindow.show(pad: pad) }
@@ -67,19 +66,17 @@ struct PadButton: View {
     }
 }
 
-/// Lecture des prises à la demande, avec le résultat de la dernière.
-private struct PlugRefresh: View {
-    @ObservedObject var plugs: PlugSync
+/// Ouvre la version custom sur l'iPad, comme dans l'onglet iPad des réglages.
+private struct OpenOnPad: View {
+    let pad: PadController
+    @ObservedObject var relay: CoverRelay
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Button { plugs.update() } label: { Text("Actualiser les prises").frame(maxWidth: .infinity) }
-                .disabled(plugs.isRunning)
-            Text(plugs.summary)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
+        Button { pad.order(.openPage, reason: "Ouverture de dustyPad eLe", attempts: 1) } label: {
+            Text("Ouvrir sur l'iPad").frame(maxWidth: .infinity)
         }
+        .disabled(!relay.isReady)
+        .help("Affiche dustyPad eLe sur l'iPad, dans Safari")
     }
 }
 

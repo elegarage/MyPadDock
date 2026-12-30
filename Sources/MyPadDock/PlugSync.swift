@@ -9,7 +9,7 @@ final class PlugSync: ObservableObject {
     private static let interval = 10.0
 
     @Published private(set) var isRunning = false
-    /// Résultat de la dernière mise à jour, affiché dans le panneau.
+    /// Résultat de la dernière mise à jour, affiché dans l'onglet Extensions.
     @Published private(set) var message: String?
     /// État à afficher à côté du bouton d'actualisation.
     var summary: String { isRunning ? "Lecture…" : message ?? "Pas encore lu" }

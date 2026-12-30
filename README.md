@@ -44,7 +44,7 @@ même si elle est changée depuis un iPhone ou avec Siri.
 
 Deux modes :
 
-- **Manuelle** (par défaut) : avec le bouton **Actualiser les prises** du panneau, et tout seul à chaque appui
+- **Manuelle** (par défaut) : avec le bouton **Actualiser** de l'onglet Extensions, et tout seul à chaque appui
   sur le bouton d'une prise, au démarrage de MyPadDock, au réveil de l'iPad et au lancement de dustyPad.
 - **Toutes les 10 s** : en plus, en continu, sauf quand l'iPad est en veille. macOS affiche alors l'icône
   de Raccourcis dans la barre des menus à chaque lecture.
@@ -62,6 +62,7 @@ Facultatif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
 1. Dans dustyPad, ajouter un second widget « À l'écoute », d'au moins 2×2.
 2. Dans Réglages… > Extensions, activer **Affichage custom**, Music ouvert, et accepter l'accès à Music.
 3. Dans Réglages… > iPad, cliquer sur **Ouvrir sur l'iPad** : la page s'ouvre dans Safari, déjà appairée.
+   Le même bouton est dans le panneau de la barre des menus.
    Toucher Partager > Sur l'écran d'accueil. iOS interdit d'ajouter l'icône à distance.
    L'icône a un point cyan et s'appelle « dustyPad eLe ». Garder l'ancienne en secours.
 
