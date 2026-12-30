@@ -131,7 +131,8 @@ Testé avec un iPad Air 1, iOS 12.5.8, Amethyst 1.1, Sonar 1.1.2 et Activator 1.
 2. Réserver son adresse IP dans l'interface de la box.
 3. Dans Safari, sur l'iPad, installer **Amethyst** depuis [jailbreaks.app](https://jailbreaks.app)
    ([guide](https://ios.cfw.guide/installing-amethyst/)). Approuver le profil dans
-   Réglages > Général > Gestion de l'appareil.
+   Réglages > Général > Gestion de l'appareil. Si le site indique « Revoked », passer par le câble :
+   voir [Amethyst ne s'ouvre plus](#amethyst-ne-souvre-plus).
 4. Redémarrer, ouvrir Amethyst, toucher **Jailbreak**, et recommencer une fois s'il le demande.
 5. Quand il est demandé, choisir un mot de passe SSH unique et le ranger dans le gestionnaire de mots de passe.
 6. Dans Sileo, installer dans cet ordre : `openssh-server`, **Sonar**, puis **Activator**.
@@ -148,7 +149,28 @@ Ne jamais mettre iOS à jour ni utiliser « Effacer contenu et réglages » sur 
 ## Après un redémarrage de l'iPad
 
 Le jailbreak est désactivé, mais rien n'est à réinstaller : ouvrir **Amethyst**, toucher **Jailbreak**,
-puis rouvrir dustyPad. Si Amethyst ne s'ouvre plus, relancer depuis Safari avec `http://jbme.h4ck.kr`.
+puis rouvrir dustyPad.
+
+### Amethyst ne s'ouvre plus
+
+Le message « Impossible de vérifier l'app » signifie en général que le certificat de jailbreaks.app a été révoqué.
+Réinstaller depuis ce site ne sert alors à rien, et il est inutile de payer un certificat.
+
+Sans câble, essayer d'abord `http://jbme.h4ck.kr` dans Safari, sur l'iPad : ce site tiers, cité par
+[le guide](https://ios.cfw.guide/installing-amethyst/), relance un jailbreak déjà installé.
+
+Sinon, installer Amethyst depuis le Mac :
+
+1. Télécharger le fichier `.ipa` depuis [le dépôt d'Amethyst](https://github.com/staturnzz/amethyst/releases).
+2. Installer [Sideloadly](https://sideloadly.io/) et brancher l'iPad en USB.
+3. Y glisser le `.ipa` et lancer l'installation avec un compte Apple **secondaire** : son mot de passe est demandé.
+   Ne connecter ce compte ni sur l'iPad ni sur le Mac.
+4. Sur l'iPad, dans Réglages > Général > Gestion de l'appareil, toucher l'adresse du compte, puis **Faire confiance**.
+   L'iPad doit avoir accès à Internet.
+5. Ouvrir Amethyst, toucher **Jailbreak**, puis rouvrir dustyPad.
+
+Avec un compte gratuit, l'app expire au bout de 7 jours. Le jailbreak reste actif jusqu'au prochain redémarrage ;
+il faut ensuite refaire ces étapes. Ne supprimer ni Sileo ni Activator, et ne pas réinitialiser l'iPad.
 
 ## Dépannage
 
@@ -156,6 +178,7 @@ puis rouvrir dustyPad. Si Amethyst ne s'ouvre plus, relancer depuis Safari avec 
 |---|---|
 | SSH fermé : relance le jailbreak | L'iPad a redémarré : ouvrir Amethyst et toucher Jailbreak |
 | iPad injoignable | iPad éteint, IP changée, ou accès refusé dans Réglages Système > Confidentialité et sécurité > Réseau local |
+| iPad injoignable, alors que dustyPad s'affiche | SSH bloqué sur l'iPad : le redémarrer, puis relancer le jailbreak |
 | Accès à configurer | Cliquer sur Configurer… |
 | Activator absent de l'iPad | L'installer depuis Sileo |
 | L'identité de l'iPad a changé | Normal si l'iPad a été restauré : `ssh-keygen -R <IP>`, puis Configurer… |
