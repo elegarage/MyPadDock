@@ -31,6 +31,17 @@ Le guide pas à pas s'ouvre depuis l'onglet **Général**.
 
 Après un formatage du Mac, refaire ces étapes suffit. Il faut aussi réinstaller dustyPad et sa licence.
 
+## Endormir l'iPad depuis un bouton dustyPad
+
+Facultatif : un bouton du pad fait la même chose que **Endormir** dans le panneau.
+
+1. Dans Raccourcis, créer `pad SLEEP` avec une seule action, **Ouvrir les URL**, réglée sur `mypaddock://sleep`.
+2. Le lancer une fois pour accepter l'autorisation.
+3. Dans dustyPad, ajouter un bouton qui lance ce raccourci.
+
+Le bouton Home rallume l'iPad. Pour le déverrouiller du même geste, voir l'étape 10 de
+[Configurer l'iPad de zéro](#configurer-lipad-de-zéro).
+
 ## Synchroniser des prises connectées
 
 Facultatif, avec dustyPad Pro : un bouton de l'iPad affiche l'état réel d'une prise de l'app Domicile,
@@ -121,6 +132,9 @@ Testé avec un iPad Air 1, iOS 12.5.8, Amethyst 1.1, Sonar 1.1.2 et Activator 1.
 8. Dans Safari, ouvrir `http://dustypad.local:7341`, puis Partager > Sur l'écran d'accueil.
    Appairer **depuis cette icône**.
 9. Régler Luminosité et affichage > Verrouillage auto sur **Jamais**, et laisser l'Accès guidé désactivé.
+10. Facultatif, pour déverrouiller sans glisser : dans Activator, **At Lock Screen** > **Home Button**, associer
+    **Single Press** et **Short Hold** à **Dismiss Lock Screen**. Maintenir Home environ une seconde rallume
+    et déverrouille alors l'iPad en un seul geste ; sinon, il faut deux appuis.
 
 Ne jamais mettre iOS à jour ni utiliser « Effacer contenu et réglages » sur l'iPad jailbreaké.
 

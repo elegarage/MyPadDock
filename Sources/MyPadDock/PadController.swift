@@ -2,6 +2,8 @@ import AppKit
 
 /// Traduit les événements du Mac en ordres pour l'iPad.
 final class PadController: ObservableObject {
+    static let shared = PadController()
+
     @Published private(set) var status = PadStatus.unknown
     @Published private(set) var volumes = Volumes.mounted()
 
@@ -101,6 +103,15 @@ final class PadController: ObservableObject {
         let id = newOrder()
         log(reason)
         attempt(command, id: id, left: attempts, after: delay)
+    }
+
+    /// Exécute l'ordre d'une adresse `mypaddock://`. Seule la veille est acceptée : n'importe quelle app peut en ouvrir une.
+    func open(_ url: URL) {
+        guard url.scheme?.lowercased() == "mypaddock", url.host() == "sleep" else {
+            log("Adresse inconnue ignorée")
+            return
+        }
+        order(.sleep, reason: "Demande depuis un raccourci", attempts: 1)
     }
 
     private func attempt(_ command: PadClient.Command, id: Int, left: Int, after delay: Double) {

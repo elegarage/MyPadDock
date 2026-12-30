@@ -2,7 +2,8 @@ import SwiftUI
 
 @main
 struct MyPadDockApp: App {
-    @StateObject private var pad = PadController()
+    @NSApplicationDelegateAdaptor private var delegate: AppDelegate
+    @StateObject private var pad = PadController.shared
 
     var body: some Scene {
         MenuBarExtra {
@@ -11,6 +12,13 @@ struct MyPadDockApp: App {
             MenuBarLabel(pad: pad, updates: pad.updates)
         }
         .menuBarExtraStyle(.window)
+    }
+}
+
+/// Reçoit les adresses `mypaddock://`, ouvertes par exemple par un raccourci lancé depuis un bouton de dustyPad.
+private final class AppDelegate: NSObject, NSApplicationDelegate {
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.forEach(PadController.shared.open)
     }
 }
 
