@@ -4,7 +4,7 @@ import Network
 /// Sert dustyPad sur un second port, en ajoutant le style « pochette seule » à sa page
 /// et en faisant avancer chaque seconde le temps du bloc « Piste ».
 ///
-/// Il écarte aussi les pochettes périmées ; tout le reste passe tel quel. dustyPad n'est pas modifié et reste joignable sur son port habituel.
+/// Il écarte aussi les pochettes périmées et complète les batteries du bloc « Système » ; tout le reste passe tel quel. dustyPad n'est pas modifié et reste joignable sur son port habituel.
 final class CoverRelay: ObservableObject {
     static let port: NWEndpoint.Port = 7342
     static let address = "http://dustypad.local:\(port)"
@@ -20,6 +20,9 @@ final class CoverRelay: ObservableObject {
 
     /// Bloc « À l'écoute » d'au moins 2×2 : la pochette seule, ou une icône discrète s'il n'y en a pas.
     /// Sur une ligne (2×1 et plus) : le titre et l'artiste, sous « Lecture en cours » ou « En pause ».
+    /// Bloc « Système » : les appareils ont le même espacement et la même largeur de barre que les autres lignes.
+    /// La colonne des pourcentages suit la police du thème : juste la place de « 100% ».
+    /// Le point de charge se place dans la marge, et le haut du bloc reste libre pour le titre.
     private static let style = """
     <style>
     .t-nowplaying.shape-big { padding: 0 !important; background: none !important; border: 0 !important; \
@@ -36,9 +39,17 @@ final class CoverRelay: ObservableObject {
     .t-nowplaying.shape-wide .tag:before, .t-nowplaying.shape-wide .tag:after { font-size: 11px; letter-spacing: .2em; }
     .t-nowplaying.shape-wide .tag:after { content: "En pause"; }
     .t-nowplaying.shape-wide.playing .tag:after { content: "Lecture en cours"; }
+    .t-system.shape-big { padding-top: 30px; }
+    .t-system .sys-row { margin: 0; padding: 4px 0; }
+    .t-system .sys-row .bl-name, .t-system .sys-row .acc-name { width: 40%; max-width: 110px; }
+    .t-system .sys-row .rain { margin-right: 4px; }
+    .t-system .sys-row .bl-val:not(.net-val) { position: relative; width: calc(4.7ch + .4em); \
+    white-space: nowrap; }
+    .t-system .sys-row .bl-val.charging:after { position: absolute; left: 100%; top: 50%; margin: -3px 0 0 3px; }
     </style>
     """
 
+    let batteries = Batteries()
     private let queue = DispatchQueue(label: "paddock.relay", qos: .userInitiated)
     private var listener: NWListener?
     private var log: (String) -> Void = { _ in }
@@ -164,6 +175,10 @@ final class CoverRelay: ObservableObject {
             respond(to: client, status: "200 OK", type: "image/png", body: PadIcon.png)
             return
         }
+        if request[0] == "GET", request[1].components(separatedBy: "?")[0] == "/api/pad/system" {
+            sendSystem(to: client, request: request, headers: lines, rest: rest, port: port)
+            return
+        }
         if request[0] == "GET", Self.isMusicArtwork(request[1]) {
             checkArtwork(timeout: 5) { [self] answer in
                 if answer == .available {
@@ -232,6 +247,23 @@ final class CoverRelay: ObservableObject {
                 return
             }
             respond(to: client, status: "200 OK", type: type, body: Data(edit(String(decoding: data, as: UTF8.self)).utf8))
+        }.resume()
+    }
+
+    /// Ajoute les batteries manquantes. Au moindre doute, la réponse d'origine passe telle quelle.
+    private func sendSystem(to client: NWConnection, request: [String], headers: [String], rest: Data, port: Int) {
+        guard let url = URL(string: "http://127.0.0.1:\(port)\(request[1])") else { client.cancel(); return }
+        var query = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
+        let key = "x-pad-token:"
+        if let line = headers.first(where: { $0.lowercased().hasPrefix(key) }) {
+            query.setValue(line.dropFirst(key.count).trimmingCharacters(in: .whitespaces), forHTTPHeaderField: "X-Pad-Token")
+        }
+        URLSession.shared.dataTask(with: query) { [self] data, response, _ in
+            if let data, (response as? HTTPURLResponse)?.statusCode == 200, let body = batteries.apply(to: data) {
+                respond(to: client, status: "200 OK", type: "application/json; charset=utf-8", body: body)
+            } else {
+                queue.async { self.forward(client, request: request, headers: headers, rest: rest, port: port) }
+            }
         }.resume()
     }
 

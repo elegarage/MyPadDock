@@ -88,6 +88,10 @@ sous « Lecture en cours » ou « En pause ».
 Le bloc de position du morceau avance chaque seconde au lieu de toutes les 2 secondes, sans interroger davantage le Mac.
 Après une pause, il peut dépasser de quelques secondes avant de se recaler.
 
+Le bloc « Système » affiche en plus la batterie des appareils que dustyPad ignore, par exemple un casque Bluetooth,
+s'ils sont connectés au Mac et que macOS connaît leur niveau (`pmset -g accps` les liste). Dans dustyPad, activer
+les accessoires de ce bloc. La section **Batteries** de l'onglet Extensions permet d'en masquer et de les renommer.
+
 En streaming, Music ne donne souvent aucune pochette : une icône de musique s'affiche à la place.
 
 MyPadDock relaie dustyPad sur le port 7342 et ajoute le style à sa page, sans modifier l'app. La nouvelle icône

@@ -13,6 +13,8 @@ enum Prefs {
     private static let names = "padNames"
     private static let announced = "announcedDustyPad"
     private static let excluded = "excludedOutputs"
+    private static let batteryNames = "batteryLabels"
+    private static let batteriesOff = "hiddenBatteries"
 
     private static let store = UserDefaults.standard
 
@@ -33,6 +35,18 @@ enum Prefs {
     static var excludedOutputs: [String: String] {
         get { store.dictionary(forKey: excluded) as? [String: String] ?? [:] }
         set { store.set(newValue, forKey: excluded) }
+    }
+
+    /// Noms choisis pour les batteries affichées sur le pad, par nom d'appareil.
+    static var batteryLabels: [String: String] {
+        get { store.dictionary(forKey: batteryNames) as? [String: String] ?? [:] }
+        set { store.set(newValue, forKey: batteryNames) }
+    }
+
+    /// Appareils dont la batterie ne doit pas apparaître sur le pad.
+    static var hiddenBatteries: [String] {
+        get { store.stringArray(forKey: batteriesOff) ?? [] }
+        set { store.set(newValue, forKey: batteriesOff) }
     }
 
     /// Dernière version de dustyPad annoncée par une notification.

@@ -218,6 +218,7 @@ struct ExtensionSettings: View {
                 .onChange(of: showCover) { pad.coverRelay.update() }
                 if showCover { RelayState(relay: pad.coverRelay) }
             }
+            if showCover { BatterySection(batteries: pad.coverRelay.batteries) }
             Section {
                 Toggle(isOn: $syncPlugs) {
                     Text("Synchroniser les prises")
@@ -236,6 +237,39 @@ struct ExtensionSettings: View {
                 }
             }
             AudioOutputSection(outputs: pad.audioOutputs)
+        }
+    }
+}
+
+/// Batteries affichées dans le bloc « Système », avec le nom à montrer sur le pad.
+private struct BatterySection: View {
+    @ObservedObject var batteries: Batteries
+
+    var body: some View {
+        Section {
+            ForEach(batteries.connected, id: \.name) { row($0.name, detail: "\($0.percent) %") }
+            ForEach(batteries.disconnected, id: \.self) { row($0, detail: "Déconnecté") }
+        } header: {
+            Text("Batteries")
+            Text("Appareils affichés dans le bloc « Système » de dustyPad eLe. Choisis un nom court : la place est limitée.")
+        }
+        .onAppear { batteries.refresh() }
+    }
+
+    private func row(_ name: String, detail: String) -> some View {
+        HStack {
+            Toggle(isOn: Binding(get: { !batteries.hidden.contains(name) },
+                                 set: { batteries.setShown($0, name: name) })) {
+                Text(name)
+                Text(detail)
+            }
+            .toggleStyle(.checkbox)
+            Spacer()
+            TextField("Nom sur le pad", text: Binding(get: { batteries.labels[name] ?? "" },
+                                                       set: { batteries.setLabel($0, name: name) }), prompt: Text(name))
+                .labelsHidden()
+                .frame(width: 130)
+                .disabled(batteries.hidden.contains(name))
         }
     }
 }
