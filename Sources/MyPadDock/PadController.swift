@@ -21,6 +21,9 @@ final class PadController: ObservableObject {
     private let lock = NSLock()
     private var latestOrder = 0
     private var checking = false
+    private var screenSaverIsRunning = false
+    /// Vrai si c'est l'économiseur qui a endormi l'iPad : lui seul doit alors le réveiller.
+    private var sleptByScreenSaver = false
     private let activity: NSObjectProtocol
     let plugSync = PlugSync()
     let coverRelay = CoverRelay()
@@ -37,6 +40,12 @@ final class PadController: ObservableObject {
         observe(NSWorkspace.willSleepNotification) { [weak self] _ in self?.macWillSleep("Veille du Mac") }
         observe(NSWorkspace.willPowerOffNotification) { [weak self] _ in self?.macWillSleep("Arrêt du Mac") }
         observe(NSWorkspace.didWakeNotification) { [weak self] _ in self?.macDidWake() }
+        observe(NSWorkspace.screensDidWakeNotification) { [weak self] _ in self?.wakeAfterScreenSaver() }
+        observeScreenSaver("didstart") { [weak self] in self?.screenSaverDidStart() }
+        observeScreenSaver("didstop") { [weak self] in
+            self?.screenSaverIsRunning = false
+            self?.wakeAfterScreenSaver()
+        }
 
         // Au redémarrage, dustyPad oublie l'état de ses boutons.
         observe(NSWorkspace.didLaunchApplicationNotification) { [weak self] note in
@@ -67,6 +76,12 @@ final class PadController: ObservableObject {
             forName: name, object: nil, queue: .main, using: action)
     }
 
+    /// Notifications envoyées par macOS, non documentées par Apple.
+    private func observeScreenSaver(_ event: String, _ action: @escaping () -> Void) {
+        DistributedNotificationCenter.default().addObserver(
+            forName: Notification.Name("com.apple.screensaver.\(event)"), object: nil, queue: .main) { _ in action() }
+    }
+
     // MARK: Événements du Mac
 
     private func volumeChanged(_ note: Notification, mounted: Bool) {
@@ -94,6 +109,32 @@ final class PadController: ObservableObject {
         guard Prefs.followsSleep else { return }
         if let volume = Prefs.currentVolume, !Volumes.isMounted(volume) { return }
         order(.wake, reason: "Réveil du Mac", after: 2) // le temps que le Wi-Fi revienne
+    }
+
+    /// Vérifie d'abord l'état réel : un iPad déjà endormi à la main ne doit pas être réveillé ensuite.
+    private func screenSaverDidStart() {
+        screenSaverIsRunning = true
+        guard Prefs.followsScreenSaver else { return }
+        queue.async {
+            let result = PadClient.run(.check)
+            DispatchQueue.main.async {
+                guard self.screenSaverIsRunning else { return }
+                if case .success(.asleep) = result {
+                    self.status = .asleep
+                    return
+                }
+                self.sleptByScreenSaver = true
+                self.order(.sleep, reason: "Économiseur d'écran", attempts: 3)
+            }
+        }
+    }
+
+    /// Attend que l'écran du Mac soit rallumé : l'économiseur peut aussi s'arrêter parce que l'écran s'éteint.
+    private func wakeAfterScreenSaver() {
+        guard sleptByScreenSaver, !screenSaverIsRunning, CGDisplayIsAsleep(CGMainDisplayID()) == 0 else { return }
+        sleptByScreenSaver = false
+        if let volume = Prefs.currentVolume, !Volumes.isMounted(volume) { return }
+        order(.wake, reason: "Fin de l'économiseur d'écran")
     }
 
     // MARK: Ordres

@@ -9,6 +9,8 @@ Pensée pour un vieil iPad qui sert de panneau de contrôle, par exemple avec [d
 | Le volume suivi disparaît (dock débranché) | Se met en veille |
 | Le Mac se met en veille ou s'éteint | Se met en veille |
 | Le Mac se réveille, volume présent | Se réveille |
+| L'économiseur d'écran démarre (option) | Se met en veille |
+| L'économiseur d'écran s'arrête, volume présent | Se réveille, si c'est l'économiseur qui l'a endormi |
 
 Prérequis : macOS 14 ou plus, et un iPad jailbreaké avec OpenSSH et Activator.
 
@@ -26,6 +28,7 @@ L'app est copiée dans `/Applications` : ce dépôt peut ensuite être supprimé
    ou la trouver avec la loupe, puis cliquer sur **Activer**.
 3. Cliquer sur **Configurer…** et taper le mot de passe SSH de l'iPad dans le Terminal.
 4. Choisir le volume à suivre dans l'onglet **Veille**, puis activer **Ouvrir au démarrage** dans **Général**.
+   L'option **Suivre l'économiseur d'écran** est dans l'onglet **Veille**, désactivée par défaut.
 
 Le guide pas à pas s'ouvre depuis l'onglet **Général**.
 

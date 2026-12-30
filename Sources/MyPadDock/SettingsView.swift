@@ -156,6 +156,7 @@ struct SleepSettings: View {
     @ObservedObject var pad: PadController
 
     @AppStorage(Prefs.followSleep) private var followSleep = true
+    @AppStorage(Prefs.followScreenSaver) private var followScreenSaver = false
     @AppStorage(Prefs.followVolume) private var followVolume = true
     @AppStorage(Prefs.volume) private var volume = ""
 
@@ -172,6 +173,10 @@ struct SleepSettings: View {
                 Toggle(isOn: $followSleep) {
                     Text("Suivre la veille du Mac")
                     Text("L'iPad s'endort et se réveille avec le Mac.")
+                }
+                Toggle(isOn: $followScreenSaver) {
+                    Text("Suivre l'économiseur d'écran")
+                    Text("L'iPad s'endort quand l'économiseur démarre, et se réveille quand il s'arrête.")
                 }
             }
             Section {
