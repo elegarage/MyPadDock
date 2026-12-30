@@ -218,13 +218,14 @@ struct ExtensionSettings: View {
                     Text("Synchroniser les prises")
                     Text("Recale les boutons dustyPad sur l'état réel des prises de Domicile.")
                 }
+                .onChange(of: syncPlugs) { pad.plugSync.settingChanged() }
                 if syncPlugs {
                     Picker(selection: $autoSyncPlugs) {
                         Text("Manuelle").tag(false)
                         Text("Toutes les 10 s").tag(true)
                     } label: {
                         Text("Mise à jour")
-                        Text("Manuelle : aussi au démarrage, au réveil de l'iPad et au lancement de dustyPad.")
+                        Text("Manuelle : aussi à chaque appui sur le bouton d'une prise, au démarrage, au réveil de l'iPad et au lancement de dustyPad.")
                     }
                     PlugRow(plugs: pad.plugSync)
                 }

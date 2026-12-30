@@ -44,10 +44,13 @@ même si elle est changée depuis un iPhone ou avec Siri.
 
 Deux modes :
 
-- **Manuelle** (par défaut) : avec le bouton **Actualiser les prises** du panneau, et tout seul au démarrage de MyPadDock,
-  au réveil de l'iPad et au lancement de dustyPad.
+- **Manuelle** (par défaut) : avec le bouton **Actualiser les prises** du panneau, et tout seul à chaque appui
+  sur le bouton d'une prise, au démarrage de MyPadDock, au réveil de l'iPad et au lancement de dustyPad.
 - **Toutes les 10 s** : en plus, en continu, sauf quand l'iPad est en veille. macOS affiche alors l'icône
   de Raccourcis dans la barre des menus à chaque lecture.
+
+Un appui recale tous les boutons de prises, après quelques secondes. En mode manuel, une prise changée depuis
+un iPhone ou avec Siri n'apparaît donc qu'au prochain appui ou à la prochaine actualisation.
 
 MyPadDock utilise une interface interne
 de dustyPad, qu'une mise à jour peut casser : les boutons marchent alors toujours, mais sans correction.
@@ -148,6 +151,7 @@ Quitter et rouvrir l'app normalement arrête la simulation.
 | `PadClient.swift` | Envoie les ordres à l'iPad en SSH |
 | `PadFinder.swift` | Cherche les iPad sur le réseau |
 | `PlugSync.swift` | Recale les boutons dustyPad sur l'état des prises |
+| `PressWatcher.swift` | Repère les appuis sur les boutons des prises |
 | `CoverRelay.swift` | Relaie dustyPad en ajoutant l'affichage custom |
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
 | `DustyPadUpdates.swift` | Prévient quand une nouvelle version de dustyPad sort |

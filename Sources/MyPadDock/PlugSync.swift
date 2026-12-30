@@ -15,6 +15,7 @@ final class PlugSync: ObservableObject {
     var summary: String { isRunning ? "Lecture…" : message ?? "Pas encore lu" }
 
     private let queue = DispatchQueue(label: "paddock.plugs", qos: .utility)
+    private let presses = PressWatcher()
     private var isPaused: () -> Bool = { false }
     private var log: (String) -> Void = { _ in }
     private var lastProblem: String?
@@ -24,9 +25,14 @@ final class PlugSync: ObservableObject {
         self.isPaused = isPaused
         self.log = log
         scheduleNext()
+        presses.start { [weak self] in self?.update() }
     }
 
-    /// Mise à jour ponctuelle, dans les deux modes. Réessaie si dustyPad ou Domicile ne sont pas encore prêts.
+    /// À appeler quand la synchronisation est activée ou désactivée.
+    func settingChanged() { presses.update() }
+
+    /// Mise à jour ponctuelle, dans les deux modes ; lancée aussi à chaque appui sur le bouton d'une prise.
+    /// Réessaie si dustyPad ou Domicile ne sont pas encore prêts.
     func update(after delay: Double = 0, attempts: Int = 1) {
         guard Prefs.syncsPlugs else { return }
         queue.asyncAfter(deadline: .now() + delay) { [weak self] in
@@ -61,6 +67,8 @@ final class PlugSync: ObservableObject {
                 wrong = wrong.filter { again[$0.key] == $0.value }
             }
             for (plug, isOn) in wrong {
+                presses.ignore(plug.id, isOn: isOn, for: 60)
+                defer { presses.ignore(plug.id, isOn: isOn, for: 2) }
                 try pad.press(plug)
                 report("Bouton \(plug.label) recalé : prise \(isOn ? "allumée" : "éteinte")")
             }
@@ -174,20 +182,31 @@ struct DustyPad {
         return "\(CoverRelay.address)/pad/?token=\(key)"
     }
 
-    /// Boutons allumés. dustyPad envoie l'état complet à chaque nouvelle connexion.
-    func litButtons() throws -> Set<String> {
+    /// Canal des changements d'état de dustyPad, à ouvrir avec `resume()`.
+    func events() throws -> URLSessionWebSocketTask {
         guard let url = URL(string: "ws://127.0.0.1:\(port)/api/events?token=\(token)") else {
             throw PlugError("réglages de dustyPad illisibles")
         }
-        let socket = URLSession.shared.webSocketTask(with: url)
+        return URLSession.shared.webSocketTask(with: url)
+    }
+
+    /// Boutons allumés selon un message du canal, ou `nil` s'il parle d'autre chose.
+    static func litButtons(in message: URLSessionWebSocketTask.Message) -> Set<String>? {
+        guard case .string(let text) = message,
+              let state = try? JSONDecoder().decode(State.self, from: Data(text.utf8)), state.type == "state" else { return nil }
+        return Set(state.on.filter(\.value).keys)
+    }
+
+    /// Boutons allumés. dustyPad envoie l'état complet à chaque nouvelle connexion.
+    func litButtons() throws -> Set<String> {
+        let socket = try events()
         let done = DispatchSemaphore(value: 0)
         let box = Box<Set<String>?>(nil)
         func receive() {
             socket.receive { result in
                 guard case .success(let message) = result else { done.signal(); return }
-                if case .string(let text) = message,
-                   let state = try? JSONDecoder().decode(State.self, from: Data(text.utf8)), state.type == "state" {
-                    box.value = Set(state.on.filter(\.value).keys)
+                if let lit = Self.litButtons(in: message) {
+                    box.value = lit
                     done.signal()
                 } else {
                     receive()
