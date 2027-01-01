@@ -12,6 +12,8 @@ enum Prefs {
     static let showCover = "showCover"
     static let ampPlug = "ampPlug"
     static let recognizeVinyl = "recognizeVinyl"
+    static let vinylPlaylist = "vinylPlaylist"
+    static let musicPlaylist = "musicPlaylist"
     private static let ampUID = "ampOutput"
     private static let ampLabel = "ampOutputName"
     private static let vinyl = "vinylMode"
@@ -27,7 +29,7 @@ enum Prefs {
         store.register(defaults: [
             host: "", followVolume: true, volume: "", followSleep: true, syncPlugs: false, autoSyncPlugs: false,
             showCover: false, followScreenSaver: false, ampPlug: "",
-            recognizeVinyl: false,
+            recognizeVinyl: false, vinylPlaylist: "", musicPlaylist: "",
         ])
     }
 
@@ -61,6 +63,11 @@ enum Prefs {
     /// Nom de la prise de l'ampli dans « home STATUS », ou `nil` si elle n'est pas choisie.
     static var currentAmpPlug: String? {
         store.string(forKey: ampPlug).flatMap { $0.isEmpty ? nil : $0 }
+    }
+
+    /// Identifiant de la playlist où ranger les morceaux dans ce mode, ou `nil` si elle n'est pas choisie.
+    static func playlist(isVinyl: Bool) -> String? {
+        store.string(forKey: isVinyl ? vinylPlaylist : musicPlaylist).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Noms choisis pour les batteries affichées sur le pad, par nom d'appareil.

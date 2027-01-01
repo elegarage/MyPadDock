@@ -70,6 +70,7 @@ final class PadController: ObservableObject {
         updates.start(log: { [weak self] in self?.log($0) })
         audioOutputs.start(log: { [weak self] in self?.log($0) })
         shazam.start(mode: audioOutputs.$isVinyl, log: { [weak self] in self?.log($0) })
+        coverRelay.vinyl.adder.start(log: { [weak self] in self?.log($0) })
         coverRelay.vinyl.start(mode: audioOutputs.$isVinyl, log: { [weak self] in self?.log($0) })
 
         // Volume déjà là au lancement : aucun montage ne sera signalé.

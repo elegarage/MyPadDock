@@ -33,6 +33,13 @@ enum VinylCatalog {
         return items.filter { song.hasArtist($0.artistName ?? "") && song.hasTitle($0.trackName ?? "") }.compactMap(\.track)
     }
 
+    /// Premier titre trouvé, avec son album : c'est aussi celui que choisit Raccourcis pour la même recherche.
+    static func first(_ term: String) async throws -> (song: VinylSong, album: String)? {
+        guard let item = try await items("search", ["term": term, "entity": "song", "media": "music", "limit": "1"]).first,
+              let artist = item.artistName, let title = item.trackName else { return nil }
+        return (VinylSong(artist: artist, title: title), item.collectionName ?? "")
+    }
+
     static func tracks(of album: VinylAlbum) async throws -> [VinylTrack] {
         try await items("lookup", ["id": String(album.id), "entity": "song", "limit": "200"]).compactMap(\.track)
     }

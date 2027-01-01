@@ -238,6 +238,7 @@ struct ExtensionSettings: View {
             }
             AudioOutputSection(outputs: pad.audioOutputs)
             VinylSection(outputs: pad.audioOutputs, plugs: pad.plugSync, listener: pad.coverRelay.vinyl)
+            if showCover { PlaylistSection(adder: pad.coverRelay.vinyl.adder) }
         }
     }
 }
@@ -364,6 +365,38 @@ private struct VinylSection: View {
     /// La prise choisie reste proposée même si son bouton a disparu de dustyPad.
     private var plugChoices: [String] {
         ampPlug.isEmpty || plugNames.contains(ampPlug) ? plugNames : [ampPlug] + plugNames
+    }
+}
+
+/// Playlists où le bouton + du pad range les morceaux.
+private struct PlaylistSection: View {
+    @ObservedObject var adder: PlaylistAdder
+
+    @AppStorage(Prefs.vinylPlaylist) private var vinylPlaylist = ""
+    @AppStorage(Prefs.musicPlaylist) private var musicPlaylist = ""
+
+    var body: some View {
+        Section {
+            picker("En mode Vinyle", detail: "Le morceau est ajouté à la playlist suivante.", selection: $vinylPlaylist)
+            picker("Hors mode Vinyle", detail: "Le morceau lu dans Music est ajouté à la playlist suivante.", selection: $musicPlaylist)
+        } header: {
+            Text("Ajouter à une playlist")
+            Text("Avec le bouton + de l'iPad.")
+        }
+        .onAppear { adder.refresh() }
+    }
+
+    private func picker(_ title: String, detail: String, selection: Binding<String>) -> some View {
+        Picker(selection: selection) {
+            Text("Aucune").tag("")
+            ForEach(adder.playlists) { Text($0.name).tag($0.id) }
+            if !selection.wrappedValue.isEmpty, !adder.playlists.contains(where: { $0.id == selection.wrappedValue }) {
+                Text(adder.playlists.isEmpty ? "Lecture des playlists…" : "Playlist introuvable").tag(selection.wrappedValue)
+            }
+        } label: {
+            Text(title)
+            Text(detail)
+        }
     }
 }
 

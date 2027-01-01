@@ -152,6 +152,27 @@ Il tourne pendant chaque écoute.
 Le micro du MacBook est coupé quand le capot est fermé. Shazam reçoit une empreinte du son, et le catalogue d'Apple
 l'artiste et le titre.
 
+## Ajouter un morceau à une playlist
+
+Avec l'**Affichage custom**, un bouton **+** à côté du titre range le morceau dans une playlist de Music.
+Une coche montre qu'il y est déjà : un appui l'en retire, sans toucher à la bibliothèque. Une croix signale un échec,
+détaillé dans le journal : un appui réessaie.
+
+1. Dans Réglages… > Extensions, section **Ajouter à une playlist**, choisir une playlist **En mode Vinyle**, **Hors mode Vinyle**,
+   ou les deux. Sans playlist choisie, le bouton n'apparaît pas.
+2. Pour le mode Vinyle, créer dans Raccourcis `vinyl NEXT` et `vinyl PLAY`, qui reçoivent du **texte**. Première action :
+   **Rechercher dans l'iTunes Store** l'entrée du raccourci (catégorie Musique, résultats Morceaux, 1 élément). Deuxième,
+   avec le résultat : **Ajouter à la file d'attente**, réglée sur **Ensuite**, pour `vinyl NEXT` ; **Lire la musique**
+   pour `vinyl PLAY`. Les lancer une fois pour accepter les autorisations.
+
+Un titre déjà dans la bibliothèque est ajouté directement. Sinon, Music n'ajoute que le morceau sélectionné dans son lecteur :
+en mode Vinyle, MyPadDock glisse donc le titre après le morceau en pause avec `vinyl NEXT`, l'ajoute, puis glisse de la même
+façon le morceau de départ pour y revenir, à la même position. Rien ne reste dans la file d'attente.
+Si des titres y attendaient déjà, ou si le morceau en pause n'est pas au catalogue, le titre ajouté y reste : MyPadDock le
+saute quand son tour arrive, sauf s'il a été relancé entre-temps. Si Music n'a rien en pause, `vinyl PLAY` lance le titre
+quelques secondes, volume à zéro. Rien n'est ajouté si le catalogue propose un autre titre ou un autre artiste.
+Un titre en streaming est aussi ajouté à la bibliothèque, car Music l'exige. Un morceau déjà présent n'est pas ajouté deux fois.
+
 ## N'avoir qu'une icône dans la barre des menus
 
 L'icône de dustyPad peut être masquée, par exemple avec Bartender : le bouton **Ouvrir dustyPad** de MyPadDock
@@ -257,6 +278,8 @@ Quitter et rouvrir l'app normalement arrête la simulation.
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
 | `AudioOutputs.swift` | Quitte les sorties audio exclues et gère le mode Vinyle |
 | `MusicPause.swift` | Met Music en pause |
+| `PlaylistAdder.swift` | Ajoute le morceau affiché à une playlist de Music |
+| `PlaylistScript.swift` | Ajoute le bouton + à côté du titre |
 | `ShazamApp.swift` | Ouvre et ferme l'app Shazam avec le mode Vinyle |
 | `TitleScript.swift` | Fait défiler les titres trop longs |
 | `VinylListener.swift` | Écoute le disque et prépare son affichage sur le pad |

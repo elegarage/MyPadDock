@@ -15,6 +15,8 @@ final class VinylListener: ObservableObject {
         var title = "Platine vinyle"
         var artist = ""
         var artworkKey = ""
+        /// Album supposé, pour retrouver la bonne version au catalogue.
+        var album: String?
         /// Vrai si un morceau est reconnu : le disque tourne alors sur le pad.
         var isHeard = false
         /// Durée du morceau, en secondes.
@@ -30,6 +32,9 @@ final class VinylListener: ObservableObject {
     private static let missDelays = [30.0, 60, 120, 180, 180, 180, 180, 180, 180, 600]
     /// Écoutes sans résultat avant d'effacer le morceau affiché.
     private static let maxMisses = 3
+
+    /// Range le morceau affiché dans une playlist.
+    let adder = PlaylistAdder()
 
     private let lock = NSLock()
     private var display: Display?
@@ -90,7 +95,20 @@ final class VinylListener: ObservableObject {
         ]
         answer[VinylScript.durationField] = display.duration
         answer[VinylScript.syncField] = sync
+        if display.isHeard {
+            let song = VinylSong(artist: display.artist, title: display.title)
+            answer[PlaylistScript.stateField] = adder.state(of: song, isVinyl: true)?.rawValue
+        }
         return try? JSONSerialization.data(withJSONObject: ["now_playing": answer])
+    }
+
+    /// Ajoute le morceau reconnu à sa playlist, ou l'en retire. Renvoie faux hors du mode Vinyle.
+    func changePlaylist(removes: Bool) -> Bool {
+        guard let display = lock.withLock({ self.display }) else { return false }
+        guard display.isHeard else { return true }
+        let song = VinylSong(artist: display.artist, title: display.title)
+        if removes { adder.remove(song, isVinyl: true) } else { adder.add(song, album: display.album, isVinyl: true) }
+        return true
     }
 
     /// Écoute tout de suite, à la demande du pad. Sans effet si une écoute est déjà en cours.
@@ -175,7 +193,7 @@ final class VinylListener: ObservableObject {
         report(from: record, to: next)
         record = next
         if let song = next.song {
-            show(Display(title: song.title, artist: song.artist, artworkKey: image?.key ?? "",
+            show(Display(title: song.title, artist: song.artist, artworkKey: image?.key ?? "", album: next.album?.name,
                          isHeard: true, duration: next.duration.map { Int($0) }), cover: image)
         }
         schedule(after: next.delay(at: Date()))
