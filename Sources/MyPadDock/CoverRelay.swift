@@ -48,6 +48,7 @@ final class CoverRelay: ObservableObject {
     white-space: nowrap; }
     .t-system .sys-row .bl-val.charging:after { position: absolute; left: 100%; top: 50%; margin: -3px 0 0 3px; }
     \(VinylScript.style)
+    \(TitleScript.style)
     </style>
     """
 
@@ -173,7 +174,8 @@ final class CoverRelay: ObservableObject {
             send(to: client, target: request[1], port: port, type: "application/javascript; charset=utf-8") {
                 let script = SeekScript.apply(to: $0) ?? $0
                 let vinyl = VinylScript.apply(to: script) ?? script
-                return PageVersion.apply(to: vinyl) ?? vinyl
+                let title = TitleScript.apply(to: vinyl) ?? vinyl
+                return PageVersion.apply(to: title) ?? title
             }
             return
         }

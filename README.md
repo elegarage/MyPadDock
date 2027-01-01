@@ -83,7 +83,7 @@ Facultatif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
 L'adresse de cette icône contient la clé d'accès à dustyPad : ne pas la partager.
 
 Les widgets « À l'écoute » d'une ligne (2×1 et plus) n'affichent alors que le titre et l'artiste,
-sous « Lecture en cours » ou « En pause ».
+sous « Lecture en cours » ou « En pause ». Un titre trop long défile après 5 secondes, puis revient à son début.
 
 Le bloc de position du morceau avance chaque seconde au lieu de toutes les 2 secondes, sans interroger davantage le Mac.
 Après une pause, il peut dépasser de quelques secondes avant de se recaler.
@@ -255,6 +255,7 @@ Quitter et rouvrir l'app normalement arrête la simulation.
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
 | `AudioOutputs.swift` | Quitte les sorties audio exclues et gère le mode Vinyle |
 | `MusicPause.swift` | Met Music en pause |
+| `TitleScript.swift` | Fait défiler les titres trop longs |
 | `VinylListener.swift` | Écoute le disque et prépare son affichage sur le pad |
 | `VinylScript.swift` | Adapte la page en mode Vinyle : pochette agrandie, disque et bouton de synchronisation |
 | `VinylRecord.swift` | Déduit l'album et prévoit la prochaine écoute |

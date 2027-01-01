@@ -61,7 +61,7 @@ enum VinylScript {
           r.vinylSync.className = "vinyl-sync";
           r.vinylSync.setAttribute("role", "button");
           r.vinylSync.setAttribute("aria-label", "Synchroniser le disque");
-          r.vinylSync.innerHTML = '<svg viewBox="0 0 24 24"><path d="M20 11A8 8 0 0 0 5.5 7L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.5 4l2.5-2.5M21 20v-5.5h-5.5"/></svg>';
+          r.vinylSync.innerHTML = '<svg viewBox="0 0 24 24"><path transform="translate(24 0) scale(-1 1)" d="M20 11A8 8 0 0 0 5.5 7L3 9.5M3 4v5.5h5.5M4 13a8 8 0 0 0 14.5 4l2.5-2.5M21 20v-5.5h-5.5"/></svg>';
           box.appendChild(r.vinylSync);
           bindTap(r.vinylSync, function () {
             r.vinylSync.classList.add("busy");
