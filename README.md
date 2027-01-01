@@ -124,6 +124,31 @@ En quittant le mode, le son revient sur l'ampli et Music reste en pause. Si l'am
 Avec **Synchroniser les prises**, le bouton est recalé en même temps que ceux des prises.
 L'entrée de l'ampli (LINE ou PHONO) se change toujours à la main.
 
+### Reconnaître le disque
+
+Avec l'**Affichage custom**, le bloc « À l'écoute » montre « Platine vinyle » à la place de Music en mode Vinyle.
+Les boutons de lecture sont alors grisés et sans effet. Un disque remplace la position du morceau : il tourne tant qu'un
+morceau est reconnu, avec sa durée à côté.
+MyPadDock peut aussi y afficher le titre et la pochette du disque :
+
+1. Dans Raccourcis, créer `vinyl LISTEN` avec une seule action, **Reconnaître la musique**.
+   Décocher **Afficher lors de l'exécution** et **Erreur si non reconnu**.
+2. Le lancer une fois, disque en route, pour autoriser le micro.
+3. Dans Réglages… > Extensions, section **Platine vinyle**, activer **Reconnaître le disque**.
+
+Le premier morceau donne un album probable ; le deuxième le confirme ou le corrige. Une réédition ou une compilation
+peut être confondue avec l'original, et un disque rare rester inconnu.
+
+Chaque écoute dure 15 à 25 s. Elle a lieu toutes les 75 s environ, puis surtout vers la fin prévue de
+chaque morceau : le titre change donc avec un peu de retard. Les écoutes s'espacent si rien n'est reconnu, et s'arrêtent
+quand le pad n'est pas affiché. macOS montre alors le point orange du micro et l'icône de Raccourcis.
+
+Le bouton ⟳ du bloc du titre lance une écoute tout de suite, par exemple après un changement de disque.
+Il tourne pendant chaque écoute.
+
+Le micro du MacBook est coupé quand le capot est fermé. Shazam reçoit une empreinte du son, et le catalogue d'Apple
+l'artiste et le titre.
+
 ## N'avoir qu'une icône dans la barre des menus
 
 L'icône de dustyPad peut être masquée, par exemple avec Bartender : le bouton **Ouvrir dustyPad** de MyPadDock
@@ -225,9 +250,14 @@ Quitter et rouvrir l'app normalement arrête la simulation.
 | `PlugSync.swift` | Recale les boutons dustyPad sur l'état des prises |
 | `PressWatcher.swift` | Repère les appuis sur les boutons des prises |
 | `CoverRelay.swift` | Relaie dustyPad en ajoutant l'affichage custom |
+| `PageVersion.swift` | Recharge la page du pad après une mise à jour de MyPadDock |
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
 | `AudioOutputs.swift` | Quitte les sorties audio exclues et gère le mode Vinyle |
 | `MusicPause.swift` | Met Music en pause |
+| `VinylListener.swift` | Écoute le disque et prépare son affichage sur le pad |
+| `VinylScript.swift` | Grise les boutons de Music, ajoute le disque et le bouton de synchronisation |
+| `VinylRecord.swift` | Déduit l'album et prévoit la prochaine écoute |
+| `VinylCatalog.swift` | Cherche albums et pochettes dans le catalogue d'Apple |
 | `DustyPadUpdates.swift` | Prévient quand une nouvelle version de dustyPad sort |
 | `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
 | `MenuBarIcon.swift` | Dessine l'icône de la barre des menus |

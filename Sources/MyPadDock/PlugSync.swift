@@ -185,6 +185,9 @@ struct DustyPad {
         return DustyPad(plugs: plugs, port: config.port, token: config.token)
     }
 
+    /// Vrai si c'est bien la clé d'accès à dustyPad.
+    func accepts(_ key: String) -> Bool { key == token }
+
     /// Page custom avec la clé d'accès : l'iPad n'a pas de code à saisir. À ne jamais écrire dans le journal.
     var pairedPage: String {
         let key = token.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? token

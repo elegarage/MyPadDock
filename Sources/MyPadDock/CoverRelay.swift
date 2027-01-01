@@ -4,7 +4,8 @@ import Network
 /// Sert dustyPad sur un second port, en ajoutant le style « pochette seule » à sa page
 /// et en faisant avancer chaque seconde le temps du bloc « Piste ».
 ///
-/// Il écarte aussi les pochettes périmées et complète les batteries du bloc « Système » ; tout le reste passe tel quel. dustyPad n'est pas modifié et reste joignable sur son port habituel.
+/// Il écarte aussi les pochettes périmées, complète les batteries du bloc « Système » et affiche le disque
+/// en mode Vinyle ; tout le reste passe tel quel. dustyPad n'est pas modifié et reste joignable sur son port habituel.
 final class CoverRelay: ObservableObject {
     static let port: NWEndpoint.Port = 7342
     static let address = "http://dustypad.local:\(port)"
@@ -46,15 +47,19 @@ final class CoverRelay: ObservableObject {
     .t-system .sys-row .bl-val:not(.net-val) { position: relative; width: calc(4.7ch + .4em); \
     white-space: nowrap; }
     .t-system .sys-row .bl-val.charging:after { position: absolute; left: 100%; top: 50%; margin: -3px 0 0 3px; }
+    \(VinylScript.style)
     </style>
     """
 
     let batteries = Batteries()
+    let vinyl = VinylListener()
     private let queue = DispatchQueue(label: "paddock.relay", qos: .userInitiated)
     private var listener: NWListener?
     private var log: (String) -> Void = { _ in }
     private var lastProblem: String?
     private var musicIsUnreachable = false
+    /// Appareils dont la page a déjà été rechargée : une seule fois chacun, pour ne jamais boucler.
+    private var reloaded: Set<String> = []
 
     /// `log` est appelé sur le thread principal.
     func start(log: @escaping (String) -> Void) {
@@ -166,7 +171,9 @@ final class CoverRelay: ObservableObject {
         }
         if request[0] == "GET", request[1].components(separatedBy: "?")[0] == "/pad/pad.js" {
             send(to: client, target: request[1], port: port, type: "application/javascript; charset=utf-8") {
-                SeekScript.apply(to: $0) ?? $0
+                let script = SeekScript.apply(to: $0) ?? $0
+                let vinyl = VinylScript.apply(to: script) ?? script
+                return PageVersion.apply(to: vinyl) ?? vinyl
             }
             return
         }
@@ -176,7 +183,41 @@ final class CoverRelay: ObservableObject {
             return
         }
         if request[0] == "GET", request[1].components(separatedBy: "?")[0] == "/api/pad/system" {
-            sendSystem(to: client, request: request, headers: lines, rest: rest, port: port)
+            sendEdited(to: client, request: request, headers: lines, rest: rest, port: port) { [batteries] in
+                batteries.apply(to: $0)
+            }
+            return
+        }
+        if request[0] == "GET", request[1].components(separatedBy: "?")[0] == "/api/pad/nowplaying" {
+            sendEdited(to: client, request: request, headers: lines, rest: rest, port: port) { [vinyl] _ in
+                vinyl.nowPlaying()
+            }
+            return
+        }
+        if request[1].components(separatedBy: "?")[0] == PageVersion.eventsPath, !PageVersion.isCurrent(request[1]),
+           case .hostPort(let device, _) = client.endpoint, !reloaded.contains("\(device)"),
+           let answer = PageVersion.reloadAnswer(to: lines) {
+            reloaded.insert("\(device)")
+            DispatchQueue.main.async { self.log("Affichage custom : page du pad rechargée après une mise à jour") }
+            client.send(content: answer, completion: .contentProcessed { _ in })
+            queue.asyncAfter(deadline: .now() + 15) { client.cancel() } // la page coupe d'elle-même en se rechargeant
+            return
+        }
+        if request[0] == "POST", request[1].components(separatedBy: "?")[0] == VinylScript.syncPath {
+            guard let token = Self.token(in: lines), (try? DustyPad.load().accepts(token)) == true else {
+                respond(to: client, status: "401 Unauthorized", body: Data())
+                return
+            }
+            vinyl.sync()
+            respond(to: client, status: "200 OK", type: "application/json", body: Data("{}".utf8))
+            return
+        }
+        if request[0] == "GET", let key = Self.artworkKey(request[1]), key.hasPrefix(VinylListener.artworkPrefix) {
+            if Self.hasToken(request[1]), let image = vinyl.artwork(key: key) {
+                respond(to: client, status: "200 OK", type: "image/jpeg", body: image)
+            } else {
+                respond(to: client, status: "404 Not Found", body: Data())
+            }
             return
         }
         if request[0] == "GET", Self.isMusicArtwork(request[1]) {
@@ -195,8 +236,25 @@ final class CoverRelay: ObservableObject {
 
     /// Vrai pour la pochette d'un morceau lu dans Music ; celles de Spotify sont toujours à jour.
     private static func isMusicArtwork(_ target: String) -> Bool {
-        guard let url = URLComponents(string: target), url.path == "/api/pad/artwork" else { return false }
-        return url.queryItems?.first { $0.name == "k" }?.value?.hasPrefix("Music|") == true
+        artworkKey(target)?.hasPrefix("Music|") == true
+    }
+
+    /// Clé de la pochette demandée, ou `nil` si la requête porte sur autre chose.
+    private static func artworkKey(_ target: String) -> String? {
+        guard let url = URLComponents(string: target), url.path == "/api/pad/artwork" else { return nil }
+        return url.queryItems?.first { $0.name == "k" }?.value
+    }
+
+    /// Clé d'accès envoyée par la page dans les en-têtes.
+    private static func token(in headers: [String]) -> String? {
+        let key = "x-pad-token:"
+        return headers.first { $0.lowercased().hasPrefix(key) }.map { $0.dropFirst(key.count).trimmingCharacters(in: .whitespaces) }
+    }
+
+    /// Vrai si l'adresse contient la clé d'accès à dustyPad.
+    private static func hasToken(_ target: String) -> Bool {
+        guard let token = URLComponents(string: target)?.queryItems?.first(where: { $0.name == "token" })?.value else { return false }
+        return (try? DustyPad.load().accepts(token)) == true
     }
 
     /// Interroge Music hors de la file du relais, puis répond dessus.
@@ -250,16 +308,14 @@ final class CoverRelay: ObservableObject {
         }.resume()
     }
 
-    /// Ajoute les batteries manquantes. Au moindre doute, la réponse d'origine passe telle quelle.
-    private func sendSystem(to client: NWConnection, request: [String], headers: [String], rest: Data, port: Int) {
+    /// Modifie une réponse de dustyPad, qui vérifie d'abord l'accès. Si `edit` renvoie `nil`, elle passe telle quelle.
+    private func sendEdited(to client: NWConnection, request: [String], headers: [String], rest: Data, port: Int,
+                            edit: @escaping (Data) -> Data?) {
         guard let url = URL(string: "http://127.0.0.1:\(port)\(request[1])") else { client.cancel(); return }
         var query = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 10)
-        let key = "x-pad-token:"
-        if let line = headers.first(where: { $0.lowercased().hasPrefix(key) }) {
-            query.setValue(line.dropFirst(key.count).trimmingCharacters(in: .whitespaces), forHTTPHeaderField: "X-Pad-Token")
-        }
+        if let token = Self.token(in: headers) { query.setValue(token, forHTTPHeaderField: "X-Pad-Token") }
         URLSession.shared.dataTask(with: query) { [self] data, response, _ in
-            if let data, (response as? HTTPURLResponse)?.statusCode == 200, let body = batteries.apply(to: data) {
+            if let data, (response as? HTTPURLResponse)?.statusCode == 200, let body = edit(data) {
                 respond(to: client, status: "200 OK", type: "application/json; charset=utf-8", body: body)
             } else {
                 queue.async { self.forward(client, request: request, headers: headers, rest: rest, port: port) }

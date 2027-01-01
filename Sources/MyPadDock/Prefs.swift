@@ -11,6 +11,7 @@ enum Prefs {
     static let autoSyncPlugs = "autoSyncPlugs"
     static let showCover = "showCover"
     static let ampPlug = "ampPlug"
+    static let recognizeVinyl = "recognizeVinyl"
     private static let ampUID = "ampOutput"
     private static let ampLabel = "ampOutputName"
     private static let vinyl = "vinylMode"
@@ -26,6 +27,7 @@ enum Prefs {
         store.register(defaults: [
             host: "", followVolume: true, volume: "", followSleep: true, syncPlugs: false, autoSyncPlugs: false,
             showCover: false, followScreenSaver: false, ampPlug: "",
+            recognizeVinyl: false,
         ])
     }
 
@@ -95,6 +97,7 @@ enum Prefs {
     static var syncsPlugs: Bool { store.bool(forKey: syncPlugs) }
     static var autoSyncsPlugs: Bool { store.bool(forKey: autoSyncPlugs) }
     static var showsCover: Bool { store.bool(forKey: showCover) }
+    static var recognizesVinyl: Bool { store.bool(forKey: recognizeVinyl) }
 }
 
 enum Volumes {

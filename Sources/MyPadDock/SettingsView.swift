@@ -237,7 +237,7 @@ struct ExtensionSettings: View {
                 }
             }
             AudioOutputSection(outputs: pad.audioOutputs)
-            VinylSection(outputs: pad.audioOutputs, plugs: pad.plugSync)
+            VinylSection(outputs: pad.audioOutputs, plugs: pad.plugSync, listener: pad.coverRelay.vinyl)
         }
     }
 }
@@ -308,7 +308,10 @@ private struct AudioOutputSection: View {
 private struct VinylSection: View {
     @ObservedObject var outputs: AudioOutputs
     let plugs: PlugSync
+    @ObservedObject var listener: VinylListener
 
+    @AppStorage(Prefs.showCover) private var showCover = false
+    @AppStorage(Prefs.recognizeVinyl) private var recognizeVinyl = false
     @AppStorage(Prefs.syncPlugs) private var syncPlugs = false
     @AppStorage(Prefs.ampPlug) private var ampPlug = ""
     @State private var plugNames: [String] = []
@@ -340,6 +343,16 @@ private struct VinylSection: View {
                 } label: {
                     Text("Prise de l'ampli")
                     Text("L'éteindre quitte le mode Vinyle.")
+                }
+            }
+            if showCover {
+                Toggle(isOn: $recognizeVinyl) {
+                    Text("Reconnaître le disque")
+                    Text("Affiche le titre et la pochette dans dustyPad eLe. Le micro du Mac écoute quelques secondes de temps en temps, avec le raccourci « \(VinylListener.shortcut) ».")
+                }
+                .onChange(of: recognizeVinyl) { listener.settingChanged() }
+                if recognizeVinyl {
+                    LabeledContent("Disque", value: listener.message)
                 }
             }
         } header: {
