@@ -4,7 +4,7 @@
 set -e
 cd "${0:A:h}"
 app=build/MyPadDock.app
-version=1.22.0
+version=1.23.0
 
 swift build -c release
 rm -rf "$app"

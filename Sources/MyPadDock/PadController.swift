@@ -29,6 +29,7 @@ final class PadController: ObservableObject {
     let coverRelay = CoverRelay()
     let updates = DustyPadUpdates()
     let audioOutputs = AudioOutputs()
+    private let shazam = ShazamApp()
 
     init() {
         Prefs.registerDefaults()
@@ -68,6 +69,7 @@ final class PadController: ObservableObject {
         coverRelay.start(log: { [weak self] in self?.log($0) })
         updates.start(log: { [weak self] in self?.log($0) })
         audioOutputs.start(log: { [weak self] in self?.log($0) })
+        shazam.start(mode: audioOutputs.$isVinyl, log: { [weak self] in self?.log($0) })
         coverRelay.vinyl.start(mode: audioOutputs.$isVinyl, log: { [weak self] in self?.log($0) })
 
         // Volume déjà là au lancement : aucun montage ne sera signalé.

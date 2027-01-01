@@ -122,6 +122,8 @@ la sortie de l'ampli est quittée aussitôt, même si elle se reconnecte.
 
 En quittant le mode, le son revient sur l'ampli et Music reste en pause. Si l'ampli a été éteint, le son reste où il est.
 Avec **Synchroniser les prises**, le bouton est recalé en même temps que ceux des prises.
+Si l'app Shazam est installée, elle s'ouvre avec le mode Vinyle et se ferme avec lui. La reconnaissance du disque, décrite
+plus bas, marche aussi sans elle.
 L'entrée de l'ampli (LINE ou PHONO) se change toujours à la main.
 
 ### Reconnaître le disque
@@ -255,6 +257,7 @@ Quitter et rouvrir l'app normalement arrête la simulation.
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
 | `AudioOutputs.swift` | Quitte les sorties audio exclues et gère le mode Vinyle |
 | `MusicPause.swift` | Met Music en pause |
+| `ShazamApp.swift` | Ouvre et ferme l'app Shazam avec le mode Vinyle |
 | `TitleScript.swift` | Fait défiler les titres trop longs |
 | `VinylListener.swift` | Écoute le disque et prépare son affichage sur le pad |
 | `VinylScript.swift` | Adapte la page en mode Vinyle : pochette agrandie, disque et bouton de synchronisation |
