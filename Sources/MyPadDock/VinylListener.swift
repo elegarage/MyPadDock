@@ -25,6 +25,8 @@ final class VinylListener: ObservableObject {
 
     /// État affiché dans les réglages.
     @Published private(set) var message = ""
+    /// Vrai si une écoute peut être demandée tout de suite.
+    @Published private(set) var canSync = false
 
     /// Le pad interroge le Mac toutes les 4 s quand sa page est visible.
     private static let padTimeout = 30.0
@@ -107,21 +109,19 @@ final class VinylListener: ObservableObject {
         answer[VinylScript.syncField] = sync
         if display.isHeard {
             let song = VinylSong(artist: display.artist, title: display.title)
-            answer[PlaylistScript.stateField] = adder.state(of: song, isVinyl: true)?.rawValue
+            answer[PlaylistScript.stateField] = adder.state(of: song)?.rawValue
         }
         return try? JSONSerialization.data(withJSONObject: ["now_playing": answer])
     }
 
-    /// Ajoute le morceau reconnu à sa playlist, ou l'en retire. Renvoie faux hors du mode Vinyle.
-    func changePlaylist(removes: Bool) -> Bool {
-        guard let display = lock.withLock({ self.display }) else { return false }
-        guard display.isHeard else { return true }
+    /// Ajoute le morceau reconnu à sa playlist, ou l'en retire. Sans effet si aucun morceau n'est reconnu.
+    func changePlaylist(removes: Bool) {
+        guard let display = lock.withLock({ self.display }), display.isHeard else { return }
         let song = VinylSong(artist: display.artist, title: display.title)
-        if removes { adder.remove(song, isVinyl: true) } else { adder.add(song, album: display.album, isVinyl: true) }
-        return true
+        if removes { adder.remove(song) } else { adder.add(song, album: display.album) }
     }
 
-    /// Écoute tout de suite, à la demande du pad. Sans effet si une écoute est déjà en cours.
+    /// Écoute tout de suite, à la demande du pad ou des réglages. Sans effet si une écoute est déjà en cours.
     func sync() {
         DispatchQueue.main.async { [self] in
             guard isVinyl, Prefs.recognizesVinyl, !isListening else { return }
@@ -142,6 +142,7 @@ final class VinylListener: ObservableObject {
     private func updatePadSync() {
         let state = isVinyl && Prefs.recognizesVinyl ? isListening : nil
         lock.withLock { padSync = state }
+        canSync = state == false
     }
 
     private func show(_ new: Display?, cover newCover: (key: String, image: Data)?) {
@@ -291,8 +292,7 @@ final class VinylListener: ObservableObject {
 
     private func report(from old: VinylRecord, to new: VinylRecord) {
         guard let song = new.song else { return }
-        let album = new.album.map { new.isConfirmed ? $0.name : "\($0.name) (à confirmer)" }
-        message = [song.artist, song.title, album].compactMap { $0 }.joined(separator: " · ")
+        message = [song.artist, song.title, new.album?.name].compactMap { $0 }.joined(separator: " · ")
         if let found = new.album, found.id != old.album?.id || new.isConfirmed != old.isConfirmed {
             log("Platine vinyle : album \(new.isConfirmed ? "confirmé" : "probable"), \(found.name)")
         }

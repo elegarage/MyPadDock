@@ -9,7 +9,7 @@ enum SettingsWindow {
     private static var window: NSWindow?
     private static let tabs = NSTabViewController()
     /// Commune à tous les onglets, pour que la fenêtre ne change pas de taille ; au-delà, le contenu défile.
-    private static let size = NSSize(width: 480, height: 340)
+    private static let size = NSSize(width: 480, height: 700)
 
     /// Ouvre la fenêtre, sur l'onglet demandé ou sur le dernier affiché.
     static func show(pad: PadController, tab: Tab? = nil) {
@@ -51,7 +51,6 @@ struct PadSettings: View {
 
     @StateObject private var finder = PadFinder()
     @AppStorage(Prefs.host) private var host = ""
-    @AppStorage(Prefs.showCover) private var showCover = false
     /// Adresse affichée, différente de `host` tant qu'elle n'est pas activée.
     @State private var draft = Prefs.currentHost
 
@@ -84,11 +83,7 @@ struct PadSettings: View {
                 }
             }
             Section("dustyPad eLe") {
-                if showCover {
-                    OpenRow(pad: pad, relay: pad.coverRelay)
-                } else {
-                    Text("Active d'abord « Affichage custom » dans l'onglet Extensions.").foregroundStyle(.secondary)
-                }
+                OpenRow(pad: pad, relay: pad.coverRelay)
             }
         }
     }
@@ -204,41 +199,23 @@ struct SleepSettings: View {
 struct ExtensionSettings: View {
     let pad: PadController
 
-    @AppStorage(Prefs.showCover) private var showCover = false
-    @AppStorage(Prefs.syncPlugs) private var syncPlugs = false
     @AppStorage(Prefs.autoSyncPlugs) private var autoSyncPlugs = false
 
     var body: some View {
         Form {
+            BatterySection(batteries: pad.coverRelay.batteries)
             Section {
-                Toggle(isOn: $showCover) {
-                    Text("Affichage custom")
-                    Text("Pochette seule, titre et artiste sur une ligne, position du morceau chaque seconde. Uniquement dans dustyPad eLe.")
+                Picker("Mise à jour", selection: $autoSyncPlugs) {
+                    Text("À chaque appui").tag(false)
+                    Text("Toutes les 10 s").tag(true)
                 }
-                .onChange(of: showCover) { pad.coverRelay.update() }
-                if showCover { RelayState(relay: pad.coverRelay) }
-            }
-            if showCover { BatterySection(batteries: pad.coverRelay.batteries) }
-            Section {
-                Toggle(isOn: $syncPlugs) {
-                    Text("Synchroniser les prises")
-                    Text("Recale les boutons dustyPad sur l'état réel des prises de Domicile.")
-                }
-                .onChange(of: syncPlugs) { pad.plugSync.settingChanged() }
-                if syncPlugs {
-                    Picker(selection: $autoSyncPlugs) {
-                        Text("Manuelle").tag(false)
-                        Text("Toutes les 10 s").tag(true)
-                    } label: {
-                        Text("Mise à jour")
-                        Text("Manuelle : aussi à chaque appui sur le bouton d'une prise, au démarrage, au réveil de l'iPad et au lancement de dustyPad.")
-                    }
-                    PlugRow(plugs: pad.plugSync)
-                }
+                PlugRow(plugs: pad.plugSync)
+            } header: {
+                Text("Prises")
+                Text("Les boutons du pad suivent l'état réel des prises.")
             }
             AudioOutputSection(outputs: pad.audioOutputs)
-            VinylSection(outputs: pad.audioOutputs, plugs: pad.plugSync, listener: pad.coverRelay.vinyl)
-            if showCover { PlaylistSection(adder: pad.coverRelay.vinyl.adder) }
+            VinylSection(outputs: pad.audioOutputs, listener: pad.coverRelay.vinyl, adder: pad.coverRelay.vinyl.adder)
         }
     }
 }
@@ -253,20 +230,19 @@ private struct BatterySection: View {
             ForEach(batteries.disconnected, id: \.self) { row($0, detail: "Déconnecté") }
         } header: {
             Text("Batteries")
-            Text("Appareils affichés dans le bloc « Système » de dustyPad eLe. Choisis un nom court : la place est limitée.")
+            Text("Affichées dans le bloc Système. Le nom peut être personnalisé.")
         }
         .onAppear { batteries.refresh() }
     }
 
     private func row(_ name: String, detail: String) -> some View {
         HStack {
-            Toggle(isOn: Binding(get: { !batteries.hidden.contains(name) },
-                                 set: { batteries.setShown($0, name: name) })) {
-                Text(name)
-                Text(detail)
-            }
-            .toggleStyle(.checkbox)
+            Toggle(name, isOn: Binding(get: { !batteries.hidden.contains(name) },
+                                       set: { batteries.setShown($0, name: name) }))
+                .toggleStyle(.checkbox)
+                .lineLimit(1)
             Spacer()
+            Text(detail).foregroundStyle(.secondary).monospacedDigit().fixedSize()
             TextField("Nom sur le pad", text: Binding(get: { batteries.labels[name] ?? "" },
                                                        set: { batteries.setLabel($0, name: name) }), prompt: Text(name))
                 .labelsHidden()
@@ -286,7 +262,7 @@ private struct AudioOutputSection: View {
             ForEach(disconnected, id: \.key) { row($0.key, $0.value, isConnected: false) }
         } header: {
             Text("Sorties audio")
-            Text("Une sortie décochée n'est jamais utilisée : le bouton « Sortie audio » de dustyPad la saute, et le Mac la quitte aussitôt.")
+            Text("Une sortie décochée n'est jamais utilisée.")
         }
     }
 
@@ -297,37 +273,30 @@ private struct AudioOutputSection: View {
     private func row(_ uid: String, _ name: String, isConnected: Bool) -> some View {
         Toggle(isOn: Binding(get: { outputs.isAllowed(uid) },
                              set: { outputs.setAllowed($0, uid: uid, name: name) })) {
-            Text(name)
-            if !isConnected { Text("Débranchée") }
+            HStack {
+                Text(name)
+                if !isConnected { Text("Débranchée").foregroundStyle(.secondary) }
+            }
         }
         .toggleStyle(.checkbox)
         .disabled(outputs.isAllowed(uid) && !outputs.canExclude(uid))
     }
 }
 
-/// Mode Vinyle, avec la sortie et la prise de l'ampli.
+/// Platine vinyle : l'ampli, la reconnaissance du disque et la playlist du bouton + du pad.
 private struct VinylSection: View {
     @ObservedObject var outputs: AudioOutputs
-    let plugs: PlugSync
     @ObservedObject var listener: VinylListener
+    @ObservedObject var adder: PlaylistAdder
 
-    @AppStorage(Prefs.showCover) private var showCover = false
     @AppStorage(Prefs.recognizeVinyl) private var recognizeVinyl = false
-    @AppStorage(Prefs.syncPlugs) private var syncPlugs = false
     @AppStorage(Prefs.ampPlug) private var ampPlug = ""
+    @AppStorage(Prefs.vinylPlaylist) private var playlist = ""
     @State private var plugNames: [String] = []
 
     var body: some View {
-        Section {
-            Toggle(isOn: Binding(get: { outputs.isVinyl }, set: { isOn in
-                outputs.setVinyl(isOn)
-                plugs.update()
-            })) {
-                Text("Mode Vinyle")
-                Text("Met Music en pause et envoie le son du Mac ailleurs que sur l'ampli : casque Bluetooth connecté, sinon haut-parleurs.")
-            }
-            .disabled(outputs.amp == nil)
-            Picker("Sortie de l'ampli", selection: Binding(
+        Section("Platine vinyle") {
+            Picker(selection: Binding(
                 get: { outputs.amp?.uid ?? "" },
                 set: { uid in outputs.setAmp(outputs.available.first { $0.uid == uid }) })) {
                 Text("Choisir…").tag("")
@@ -335,68 +304,49 @@ private struct VinylSection: View {
                 if let amp = outputs.amp, !outputs.available.contains(where: { $0.uid == amp.uid }) {
                     Text("\(amp.name) (débranchée)").tag(amp.uid)
                 }
+            } label: {
+                Text("Sortie de l'ampli")
+                Text("Le Mac ne l'utilise pas pendant un vinyle.")
             }
             .disabled(outputs.isVinyl)
-            if syncPlugs {
-                Picker(selection: $ampPlug) {
-                    Text("Aucune").tag("")
-                    ForEach(plugChoices, id: \.self) { Text($0).tag($0) }
+            .help(outputs.isVinyl ? "Modifiable hors du mode Vinyle" : "")
+            Picker(selection: $ampPlug) {
+                Text("Aucune").tag("")
+                ForEach(plugChoices, id: \.self) { Text($0).tag($0) }
+            } label: {
+                Text("Prise de l'ampli")
+                Text("L'éteindre quitte le mode Vinyle.")
+            }
+            Toggle(isOn: $recognizeVinyl) {
+                Text("Reconnaître le disque")
+                Text("Le micro du Mac écoute de temps en temps.")
+            }
+            .onChange(of: recognizeVinyl) { listener.settingChanged() }
+            if recognizeVinyl {
+                LabeledContent {
+                    Button("Actualiser") { listener.sync() }.disabled(!listener.canSync)
                 } label: {
-                    Text("Prise de l'ampli")
-                    Text("L'éteindre quitte le mode Vinyle.")
+                    Text("Disque à l'écoute")
+                    Text(listener.message)
+                }
+                Picker("Ajouter à une playlist", selection: $playlist) {
+                    Text("Aucune").tag("")
+                    ForEach(adder.playlists) { Text($0.name).tag($0.id) }
+                    if !playlist.isEmpty, !adder.playlists.contains(where: { $0.id == playlist }) {
+                        Text(adder.playlists.isEmpty ? "Lecture des playlists…" : "Playlist introuvable").tag(playlist)
+                    }
                 }
             }
-            if showCover {
-                Toggle(isOn: $recognizeVinyl) {
-                    Text("Reconnaître le disque")
-                    Text("Affiche le titre et la pochette dans dustyPad eLe. Le micro du Mac écoute quelques secondes de temps en temps, avec le raccourci « \(VinylListener.shortcut) ».")
-                }
-                .onChange(of: recognizeVinyl) { listener.settingChanged() }
-                if recognizeVinyl {
-                    LabeledContent("Disque", value: listener.message)
-                }
-            }
-        } header: {
-            Text("Platine vinyle")
         }
-        .onAppear { plugNames = ((try? DustyPad.load().plugs) ?? []).map(\.name).filter { $0 != PlugSync.vinylName } }
+        .onAppear {
+            plugNames = ((try? DustyPad.load().plugs) ?? []).map(\.name).filter { $0 != PlugSync.vinylName }
+            adder.refresh()
+        }
     }
 
     /// La prise choisie reste proposée même si son bouton a disparu de dustyPad.
     private var plugChoices: [String] {
         ampPlug.isEmpty || plugNames.contains(ampPlug) ? plugNames : [ampPlug] + plugNames
-    }
-}
-
-/// Playlists où le bouton + du pad range les morceaux.
-private struct PlaylistSection: View {
-    @ObservedObject var adder: PlaylistAdder
-
-    @AppStorage(Prefs.vinylPlaylist) private var vinylPlaylist = ""
-    @AppStorage(Prefs.musicPlaylist) private var musicPlaylist = ""
-
-    var body: some View {
-        Section {
-            picker("En mode Vinyle", detail: "Le morceau est ajouté à la playlist suivante.", selection: $vinylPlaylist)
-            picker("Hors mode Vinyle", detail: "Le morceau lu dans Music est ajouté à la playlist suivante.", selection: $musicPlaylist)
-        } header: {
-            Text("Ajouter à une playlist")
-            Text("Avec le bouton + de l'iPad.")
-        }
-        .onAppear { adder.refresh() }
-    }
-
-    private func picker(_ title: String, detail: String, selection: Binding<String>) -> some View {
-        Picker(selection: selection) {
-            Text("Aucune").tag("")
-            ForEach(adder.playlists) { Text($0.name).tag($0.id) }
-            if !selection.wrappedValue.isEmpty, !adder.playlists.contains(where: { $0.id == selection.wrappedValue }) {
-                Text(adder.playlists.isEmpty ? "Lecture des playlists…" : "Playlist introuvable").tag(selection.wrappedValue)
-            }
-        } label: {
-            Text(title)
-            Text(detail)
-        }
     }
 }
 
@@ -409,14 +359,6 @@ private struct PlugRow: View {
         } label: {
             Text(plugs.summary).foregroundStyle(.secondary)
         }
-    }
-}
-
-private struct RelayState: View {
-    @ObservedObject var relay: CoverRelay
-
-    var body: some View {
-        LabeledContent("État", value: relay.problem.map { "Échec : \($0)" } ?? (relay.isReady ? "Actif" : "Démarrage…"))
     }
 }
 

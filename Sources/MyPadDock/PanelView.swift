@@ -4,8 +4,6 @@ import SwiftUI
 struct PanelView: View {
     @ObservedObject var pad: PadController
 
-    @AppStorage(Prefs.showCover) private var showCover = false
-
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 10) {
@@ -23,12 +21,12 @@ struct PanelView: View {
                 Spacer()
                 PadButton(pad: pad)
             }
-            if showCover { RelayProblem(relay: pad.coverRelay) }
+            RelayProblem(relay: pad.coverRelay)
             UpdateNotice(updates: pad.updates)
             Divider()
             Button { pad.openDustyPad() } label: { Text("Ouvrir dustyPad").frame(maxWidth: .infinity) }
                 .help("Affiche la fenêtre de dustyPad pour modifier les blocs")
-            if showCover { OpenOnPad(pad: pad, relay: pad.coverRelay) }
+            OpenOnPad(pad: pad, relay: pad.coverRelay)
             Divider()
             HStack {
                 Button("Réglages…") { SettingsWindow.show(pad: pad) }

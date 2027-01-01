@@ -60,9 +60,6 @@ final class CoverRelay: ObservableObject {
     private var log: (String) -> Void = { _ in }
     private var lastProblem: String?
     private var musicIsUnreachable = false
-    private let musicLock = NSLock()
-    /// Dernier morceau de Music montré au pad : c'est lui que le bouton + ajoute.
-    private var musicSong: VinylSong?
     /// Appareils dont la page a déjà été rechargée : une seule fois chacun, pour ne jamais boucler.
     private var reloaded: Set<String> = []
 
@@ -72,20 +69,13 @@ final class CoverRelay: ObservableObject {
         update()
     }
 
-    /// Ouvre ou ferme le relais selon le réglage.
-    func update() {
+    /// Ouvre le relais s'il ne l'est pas déjà.
+    private func update() {
         queue.async { [self] in
-            if Prefs.showsCover {
-                if listener == nil {
-                    listen()
-                    // Fait apparaître la demande d'accès à Music dès l'activation, pas au premier morceau.
-                    checkArtwork(timeout: 60) { _ in }
-                }
-            } else {
-                listener?.cancel()
-                listener = nil
-                report(ready: false, problem: nil)
-            }
+            guard listener == nil else { return }
+            listen()
+            // Fait apparaître la demande d'accès à Music dès le lancement, pas au premier morceau.
+            checkArtwork(timeout: 60) { _ in }
         }
     }
 
@@ -196,8 +186,8 @@ final class CoverRelay: ObservableObject {
             return
         }
         if request[0] == "GET", request[1].components(separatedBy: "?")[0] == "/api/pad/nowplaying" {
-            sendEdited(to: client, request: request, headers: lines, rest: rest, port: port) { [self] in
-                vinyl.nowPlaying() ?? withPlaylist($0)
+            sendEdited(to: client, request: request, headers: lines, rest: rest, port: port) { [vinyl] _ in
+                vinyl.nowPlaying()
             }
             return
         }
@@ -224,10 +214,7 @@ final class CoverRelay: ObservableObject {
                 respond(to: client, status: "401 Unauthorized", body: Data())
                 return
             }
-            let removes = request[1].hasPrefix(PlaylistScript.removePath)
-            if !vinyl.changePlaylist(removes: removes), let song = musicLock.withLock({ musicSong }) {
-                if removes { vinyl.adder.remove(song, isVinyl: false) } else { vinyl.adder.add(song, isVinyl: false) }
-            }
+            vinyl.changePlaylist(removes: request[1].hasPrefix(PlaylistScript.removePath))
             respond(to: client, status: "200 OK", type: "application/json", body: Data("{}".utf8))
             return
         }
@@ -251,21 +238,6 @@ final class CoverRelay: ObservableObject {
             return
         }
         forward(client, request: request, headers: lines, rest: rest, port: port)
-    }
-
-    /// Ajoute l'état du bouton + à la réponse de dustyPad, ou renvoie `nil` si Music ne lit rien ou qu'aucune playlist n'est choisie.
-    private func withPlaylist(_ data: Data) -> Data? {
-        var song: VinylSong?
-        defer { musicLock.withLock { musicSong = song } }
-        guard var answer = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
-              var playing = answer["now_playing"] as? [String: Any], playing["app"] as? String == "Music",
-              let title = playing["track"] as? String, let artist = playing["artist"] as? String, !title.isEmpty else { return nil }
-        let current = VinylSong(artist: artist, title: title)
-        guard let state = vinyl.adder.state(of: current, isVinyl: false) else { return nil }
-        song = current
-        playing[PlaylistScript.stateField] = state.rawValue
-        answer["now_playing"] = playing
-        return try? JSONSerialization.data(withJSONObject: answer)
     }
 
     /// Vrai pour la pochette d'un morceau lu dans Music ; celles de Spotify sont toujours à jour.

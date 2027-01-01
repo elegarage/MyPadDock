@@ -54,16 +54,15 @@ même si elle est changée depuis un iPhone ou avec Siri.
 2. Créer `home STATUS`, qui produit un texte avec une ligne `nom=1` ou `nom=0` par prise.
 3. Lancer chaque raccourci une fois pour accepter les autorisations.
 4. Dans dustyPad, régler le bouton sur `nom ON`, activer « Alterner entre deux actions » et choisir `nom OFF`.
-5. Dans Réglages… > Extensions, activer **Synchroniser les prises**.
 
-Deux modes :
+La synchronisation est toujours active. Dans Réglages… > Extensions, section **Prises**, deux modes de **mise à jour** :
 
-- **Manuelle** (par défaut) : avec le bouton **Actualiser** de l'onglet Extensions, et tout seul à chaque appui
+- **À chaque appui** (par défaut) : avec le bouton **Actualiser** de l'onglet Extensions, et tout seul à chaque appui
   sur le bouton d'une prise, au démarrage de MyPadDock, au réveil de l'iPad et au lancement de dustyPad.
 - **Toutes les 10 s** : en plus, en continu, sauf quand l'iPad est en veille. macOS affiche alors l'icône
   de Raccourcis dans la barre des menus à chaque lecture.
 
-Un appui recale tous les boutons de prises, après quelques secondes. En mode manuel, une prise changée depuis
+Un appui recale tous les boutons de prises, après quelques secondes. En mode **À chaque appui**, une prise changée depuis
 un iPhone ou avec Siri n'apparaît donc qu'au prochain appui ou à la prochaine actualisation.
 
 MyPadDock utilise une interface interne
@@ -71,10 +70,10 @@ de dustyPad, qu'une mise à jour peut casser : les boutons marchent alors toujou
 
 ## Affichage custom
 
-Facultatif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
+Toujours actif : un bloc dustyPad qui ne montre que la pochette du morceau en cours.
 
 1. Dans dustyPad, ajouter un second widget « À l'écoute », d'au moins 2×2.
-2. Dans Réglages… > Extensions, activer **Affichage custom**, Music ouvert, et accepter l'accès à Music.
+2. Au premier lancement de MyPadDock, Music ouvert, accepter l'accès à Music.
 3. Dans Réglages… > iPad, cliquer sur **Ouvrir sur l'iPad** : la page s'ouvre dans Safari, déjà appairée.
    Le même bouton est dans le panneau de la barre des menus.
    Toucher Partager > Sur l'écran d'accueil. iOS interdit d'ajouter l'icône à distance.
@@ -115,20 +114,20 @@ du Mac ailleurs : sur un casque Bluetooth s'il est connecté, sinon sur les haut
 la sortie de l'ampli est quittée aussitôt, même si elle se reconnecte.
 
 1. Dans Réglages… > Extensions, section **Platine vinyle**, choisir la **Sortie de l'ampli**.
-   Si les prises sont synchronisées, choisir aussi la **Prise de l'ampli** : l'éteindre quitte alors le mode.
+   Si l'ampli est sur une prise connectée, choisir aussi la **Prise de l'ampli** : l'éteindre quitte alors le mode.
 2. Dans Raccourcis, créer `vinyl ON` et `vinyl OFF` avec une seule action, **Ouvrir les URL**, réglée sur
    `mypaddock://vinyl/on` et `mypaddock://vinyl/off`. Lancer chacun une fois pour accepter l'autorisation.
 3. Dans dustyPad, régler un bouton sur `vinyl ON`, activer « Alterner entre deux actions » et choisir `vinyl OFF`.
 
 En quittant le mode, le son revient sur l'ampli et Music reste en pause. Si l'ampli a été éteint, le son reste où il est.
-Avec **Synchroniser les prises**, le bouton est recalé en même temps que ceux des prises.
+Le bouton est recalé en même temps que ceux des prises.
 Si l'app Shazam est installée, elle s'ouvre avec le mode Vinyle et se ferme avec lui. La reconnaissance du disque, décrite
 plus bas, marche aussi sans elle.
 L'entrée de l'ampli (LINE ou PHONO) se change toujours à la main.
 
 ### Reconnaître le disque
 
-Avec l'**Affichage custom**, le bloc « À l'écoute » montre « Platine vinyle » à la place de Music en mode Vinyle.
+Le bloc « À l'écoute » montre « Platine vinyle » à la place de Music en mode Vinyle.
 Un disque remplace la position du morceau : il tourne tant qu'un morceau est reconnu, avec sa durée à côté.
 Si la pochette, le titre, la position et les boutons de lecture forment un rectangle sans trou, la pochette et le disque
 s'agrandissent à la place des boutons. Sinon, les boutons restent en place, grisés et sans effet.
@@ -147,7 +146,7 @@ chaque morceau : le titre change donc avec un peu de retard. Les écoutes s'espa
 quand le pad n'est pas affiché. macOS montre alors le point orange du micro et l'icône de Raccourcis.
 
 Le bouton ⟳ du bloc du titre lance une écoute tout de suite, par exemple après un changement de disque.
-Il tourne pendant chaque écoute.
+Il tourne pendant chaque écoute. **Actualiser**, dans Réglages… > Extensions, fait la même chose.
 
 Il arrive que le service de reconnaissance de macOS, `shazamd`, se bloque et refuse toutes les écoutes ; Raccourcis parle alors
 de conditions de réseau. MyPadDock le détecte après deux refus espacés d'environ 30 s, force son redémarrage et réessaie une fois. À la main :
@@ -158,19 +157,19 @@ l'artiste et le titre.
 
 ## Ajouter un morceau à une playlist
 
-Avec l'**Affichage custom**, un bouton **+** à côté du titre range le morceau dans une playlist de Music.
+En mode Vinyle, un bouton **+** à côté du titre range le morceau reconnu dans une playlist de Music.
 Une coche montre qu'il y est déjà : un appui l'en retire, sans toucher à la bibliothèque. Une croix signale un échec,
 détaillé dans le journal : un appui réessaie.
 
-1. Dans Réglages… > Extensions, section **Ajouter à une playlist**, choisir une playlist **En mode Vinyle**, **Hors mode Vinyle**,
-   ou les deux. Sans playlist choisie, le bouton n'apparaît pas.
-2. Pour le mode Vinyle, créer dans Raccourcis `vinyl NEXT` et `vinyl PLAY`, qui reçoivent du **texte**. Première action :
+1. Dans Réglages… > Extensions, section **Platine vinyle**, choisir la playlist sous **Ajouter à une playlist**.
+   Sans playlist choisie, le bouton n'apparaît pas.
+2. Créer dans Raccourcis `vinyl NEXT` et `vinyl PLAY`, qui reçoivent du **texte**. Première action :
    **Rechercher dans l'iTunes Store** l'entrée du raccourci (catégorie Musique, résultats Morceaux, 1 élément). Deuxième,
    avec le résultat : **Ajouter à la file d'attente**, réglée sur **Ensuite**, pour `vinyl NEXT` ; **Lire la musique**
    pour `vinyl PLAY`. Les lancer une fois pour accepter les autorisations.
 
 Un titre déjà dans la bibliothèque est ajouté directement. Sinon, Music n'ajoute que le morceau sélectionné dans son lecteur :
-en mode Vinyle, MyPadDock glisse donc le titre après le morceau en pause avec `vinyl NEXT`, l'ajoute, puis glisse de la même
+MyPadDock glisse donc le titre après le morceau en pause avec `vinyl NEXT`, l'ajoute, puis glisse de la même
 façon le morceau de départ pour y revenir, à la même position. Rien ne reste dans la file d'attente.
 Si des titres y attendaient déjà, ou si le morceau en pause n'est pas au catalogue, le titre ajouté y reste : MyPadDock le
 saute quand son tour arrive, sauf s'il a été relancé entre-temps. Si Music n'a rien en pause, `vinyl PLAY` lance le titre

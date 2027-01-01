@@ -22,16 +22,10 @@ final class PressWatcher {
         update()
     }
 
-    /// Ouvre ou ferme le canal selon le réglage.
-    func update() {
+    /// Ouvre le canal s'il ne l'est pas déjà.
+    private func update() {
         queue.async { [self] in
-            if Prefs.syncsPlugs {
-                if socket == nil { connect() }
-            } else {
-                pending?.cancel()
-                socket?.cancel(with: .normalClosure, reason: nil)
-                socket = nil
-            }
+            if socket == nil { connect() }
         }
     }
 

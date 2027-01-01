@@ -86,9 +86,9 @@ final class PlaylistAdder: ObservableObject {
         }
     }
 
-    /// État du bouton pour ce morceau, ou `nil` si aucune playlist n'est choisie pour ce mode.
-    func state(of song: VinylSong, isVinyl: Bool) -> State? {
-        guard let playlist = Prefs.playlist(isVinyl: isVinyl) else { return nil }
+    /// État du bouton pour ce morceau, ou `nil` si aucune playlist n'est choisie.
+    func state(of song: VinylSong) -> State? {
+        guard let playlist = Prefs.currentPlaylist else { return nil }
         let (state, isNew) = lock.withLock { () -> (State, Bool) in
             let isNew = checked?.song != song || checked?.playlist != playlist
             checked = (song, playlist)
@@ -102,19 +102,18 @@ final class PlaylistAdder: ObservableObject {
     }
 
     /// Ajoute le morceau. Sans effet pendant un autre ajout, ou s'il est déjà dans la playlist.
-    func add(_ song: VinylSong, album: String? = nil, isVinyl: Bool) {
-        change(song, isVinyl: isVinyl) { [self] playlist in
+    func add(_ song: VinylSong, album: String?) {
+        change(song) { [self] playlist in
             if case .success(let tracks) = readMembers(of: playlist), tracks.contains(where: { song.isSame(as: $0.song) }) {
                 return .success("déjà présent")
             }
-            return isVinyl ? addFromLibrary(song, to: playlist) ?? addFromCatalog(song, album: album, to: playlist)
-                : addCurrent(song, to: playlist)
+            return addFromLibrary(song, to: playlist) ?? addFromCatalog(song, album: album, to: playlist)
         }
     }
 
     /// Retire le morceau de la playlist, sans toucher à la bibliothèque.
-    func remove(_ song: VinylSong, isVinyl: Bool) {
-        change(song, isVinyl: isVinyl) { [self] playlist in
+    func remove(_ song: VinylSong) {
+        change(song) { [self] playlist in
             readMembers(of: playlist).flatMap { tracks in
                 guard let track = Self.best(song, in: tracks) else { return .success("déjà absent") }
                 return Self.music(Self.removeScript, playlist, track.id)
@@ -122,8 +121,8 @@ final class PlaylistAdder: ObservableObject {
         }
     }
 
-    private func change(_ song: VinylSong, isVinyl: Bool, _ work: @escaping (String) -> Result<String, PlugError>) {
-        guard let playlist = Prefs.playlist(isVinyl: isVinyl) else { return }
+    private func change(_ song: VinylSong, _ work: @escaping (String) -> Result<String, PlugError>) {
+        guard let playlist = Prefs.currentPlaylist else { return }
         let isFree = lock.withLock { () -> Bool in
             if last?.state == .busy { return false }
             last = (song, playlist, .busy)

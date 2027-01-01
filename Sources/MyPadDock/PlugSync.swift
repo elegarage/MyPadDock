@@ -34,15 +34,11 @@ final class PlugSync: ObservableObject {
         presses.start { [weak self] in self?.update() }
     }
 
-    /// À appeler quand la synchronisation est activée ou désactivée.
-    func settingChanged() { presses.update() }
-
     /// Mise à jour ponctuelle, dans les deux modes ; lancée aussi à chaque appui sur le bouton d'une prise.
     /// Réessaie si dustyPad ou Domicile ne sont pas encore prêts.
     func update(after delay: Double = 0, attempts: Int = 1) {
-        guard Prefs.syncsPlugs else { return }
         queue.asyncAfter(deadline: .now() + delay) { [weak self] in
-            guard let self, Prefs.syncsPlugs else { return }
+            guard let self else { return }
             if !self.sync(), attempts > 1 { self.update(after: 5, attempts: attempts - 1) }
         }
     }
@@ -51,7 +47,7 @@ final class PlugSync: ObservableObject {
     private func scheduleNext() {
         queue.asyncAfter(deadline: .now() + Self.interval) { [weak self] in
             guard let self else { return }
-            if Prefs.syncsPlugs, Prefs.autoSyncsPlugs, !DispatchQueue.main.sync(execute: self.isPaused) {
+            if Prefs.autoSyncsPlugs, !DispatchQueue.main.sync(execute: self.isPaused) {
                 _ = self.sync()
             }
             self.scheduleNext()
