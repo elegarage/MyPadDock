@@ -20,7 +20,7 @@ enum VinylCatalog {
             guard let collectionId, let collectionName, let trackName, let trackNumber else { return nil }
             let album = VinylAlbum(
                 id: collectionId, name: collectionName, trackCount: trackCount ?? 0,
-                artwork: artworkUrl100.flatMap { URL(string: $0.replacingOccurrences(of: "100x100", with: "600x600")) },
+                artwork: artworkUrl100.flatMap { URL(string: $0.replacingOccurrences(of: "100x100", with: "800x800")) },
                 isVarious: collectionArtistName.map { $0 != artistName } ?? false)
             return VinylTrack(album: album, title: trackName, disc: discNumber ?? 1, number: trackNumber,
                               duration: trackTimeMillis.map { $0 / 1000 })

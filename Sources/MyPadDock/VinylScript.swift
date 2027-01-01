@@ -1,7 +1,7 @@
 import Foundation
 
-/// Adapte la page du pad au mode Vinyle : les boutons de Music sont grisés, un disque remplace
-/// la position du morceau, et un bouton relance l'écoute.
+/// Adapte la page du pad au mode Vinyle : un disque remplace la position du morceau, un bouton
+/// relance l'écoute, et la pochette s'agrandit à la place des boutons de Music.
 enum VinylScript {
     /// Nom d'app renvoyé au pad en mode Vinyle, auquel la page reconnaît ce mode.
     static let appName = "Vinyle"
@@ -17,15 +17,16 @@ enum VinylScript {
     /// Inactives aussi : un appui relancerait Music par-dessus le disque.
     static let style = """
     .vinyl-mode .media-key { opacity: .25 !important; pointer-events: none; }
+    .vinyl-hidden { display: none !important; }
     .vinyl-mode .t-seek { pointer-events: none; }
     .vinyl-mode .t-seek > * { visibility: hidden; }
     .vinyl-mode .t-nowplaying.shape-wide:not(.playing) .tag:after { content: "À l'écoute"; }
     .vinyl-disc { display: none; }
     .vinyl-mode .t-seek > .vinyl-disc { display: block; visibility: visible; position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
-    .vinyl-disc svg { position: absolute; left: 20px; top: 50%; width: 88px; height: 88px; margin-top: -44px; opacity: .35; \
+    .vinyl-disc svg { position: absolute; left: 20px; top: 50%; opacity: .35; \
     -webkit-animation: vinyl-turn 1.8s linear infinite paused; animation: vinyl-turn 1.8s linear infinite paused; }
     .vinyl-disc.heard svg { opacity: 1; -webkit-animation-play-state: running; animation-play-state: running; }
-    .vinyl-disc .vol-value { position: absolute; left: 128px; top: 50%; width: auto; min-width: 0; height: 32px; line-height: 32px; \
+    .vinyl-disc .vol-value { position: absolute; top: 50%; width: auto; min-width: 0; height: 32px; line-height: 32px; \
     margin: -16px 0 0; text-align: left; }
     .vinyl-sync { display: none; position: absolute; right: 0; top: 50%; width: 56px; height: 56px; margin-top: -28px; \
     z-index: 2; cursor: pointer; opacity: .55; }
@@ -47,7 +48,7 @@ enum VinylScript {
         ("      var np = res.now_playing;\n",
          "      var np = res.now_playing;\n"
             + "      document.body.classList[np && np.app === \"\(appName)\" ? \"add\" : \"remove\"](\"vinyl-mode\");\n"
-            + "      vinylSync(r, np);\n      vinylDisc(r, np);\n"),
+            + "      vinylSync(r, np);\n      vinylStage(!!np && np.app === \"\(appName)\");\n      vinylDisc(r, np);\n"),
         ("  function pollNowPlayingOf(r, o) {\n", button + "  function pollNowPlayingOf(r, o) {\n"),
     ]
 
@@ -70,11 +71,57 @@ enum VinylScript {
         box.classList[state === undefined ? "remove" : "add"]("can-sync");
         r.vinylSync.classList[state ? "add" : "remove"]("busy");
       }
+      // Le rectangle formé par la pochette, le titre, la position et les boutons est partagé autrement : pochette carrée
+      // sur toute la hauteur, titre et disque à côté. Une autre disposition reste telle quelle, boutons grisés.
+      function vinylStage(on) {
+        var cover, title, seek, keys = [], all = [], moved = false;
+        tiles.forEach(function (t) {
+          if (t.vinylHome) moved = true;
+          var k = t.tile;
+          if (k.type === "nowplaying" && k.w > 1 && k.h > 1 && !cover) cover = t;
+          else if (k.type === "nowplaying" && k.h === 1 && !title) title = t;
+          else if (k.type === "seek" && !seek) seek = t;
+          else if (/ media-key/.test(t.el.className)) keys.push(t);
+          else return;
+          all.push(t);
+        });
+        if (on === moved) return;
+        if (!on) {
+          tiles.forEach(function (t) {
+            if (t.vinylHome) { t.tile = t.vinylHome; t.vinylHome = null; }
+            t.el.classList.remove("vinyl-hidden");
+          });
+          layout();
+          return;
+        }
+        if (!cover || !title || !seek || !keys.length) return;
+        var x = 99, y = 99, right = 0, bottom = 0, area = 0;
+        all.forEach(function (t) {
+          var k = t.tile;
+          x = Math.min(x, k.x); y = Math.min(y, k.y);
+          right = Math.max(right, k.x + k.w); bottom = Math.max(bottom, k.y + k.h);
+          area += k.w * k.h;
+        });
+        var w = right - x, h = bottom - y;
+        if (area !== w * h || w < h + 2 || h < 2) return;
+        function place(t, px, py, pw, ph) {
+          var copy = {};
+          for (var key in t.tile) copy[key] = t.tile[key];
+          copy.x = px; copy.y = py; copy.w = pw; copy.h = ph;
+          t.vinylHome = t.tile;
+          t.tile = copy;
+        }
+        place(cover, x, y, h, h);
+        place(title, x + h, y, w - h, 1);
+        place(seek, x + h, y + 1, w - h, h - 1);
+        keys.forEach(function (t) { t.el.classList.add("vinyl-hidden"); });
+        layout();
+      }
       function vinylDisc(r, np) {
         if (!np || np.app !== "\(appName)") return;
-        var tiles = document.querySelectorAll(".t-seek");
-        for (var i = 0; i < tiles.length; i++) {
-          var box = tiles[i].querySelector(".vinyl-disc");
+        var spots = document.querySelectorAll(".t-seek");
+        for (var i = 0; i < spots.length; i++) {
+          var box = spots[i].querySelector(".vinyl-disc");
           if (!box) {
             box = document.createElement("div");
             box.className = "vinyl-disc";
@@ -85,8 +132,13 @@ enum VinylScript {
               '<circle cx="44" cy="44" r="16" fill="#d71921"/>' +
               '<image x="28" y="28" width="32" height="32" clip-path="url(#vinyl-label)"/>' +
               '<circle cx="44" cy="44" r="2.5" fill="#000"/></svg><div class="vol-value"></div>';
-            tiles[i].appendChild(box);
+            spots[i].appendChild(box);
           }
+          var size = Math.round(Math.max(60, Math.min(spots[i].offsetHeight - 24, spots[i].offsetWidth - 130)));
+          var disc = box.firstChild.style;
+          disc.width = disc.height = size + "px";
+          disc.marginTop = -size / 2 + "px";
+          box.lastChild.style.left = size + 40 + "px";
           box.className = "vinyl-disc" + (np.\(heardField) ? " heard" : "");
           box.lastChild.textContent = np.\(durationField) ? mmss(np.\(durationField)) : "";
           var image = box.querySelector("image");

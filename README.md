@@ -127,8 +127,9 @@ L'entrée de l'ampli (LINE ou PHONO) se change toujours à la main.
 ### Reconnaître le disque
 
 Avec l'**Affichage custom**, le bloc « À l'écoute » montre « Platine vinyle » à la place de Music en mode Vinyle.
-Les boutons de lecture sont alors grisés et sans effet. Un disque remplace la position du morceau : il tourne tant qu'un
-morceau est reconnu, avec sa durée à côté.
+Un disque remplace la position du morceau : il tourne tant qu'un morceau est reconnu, avec sa durée à côté.
+Si la pochette, le titre, la position et les boutons de lecture forment un rectangle sans trou, la pochette et le disque
+s'agrandissent à la place des boutons. Sinon, les boutons restent en place, grisés et sans effet.
 MyPadDock peut aussi y afficher le titre et la pochette du disque :
 
 1. Dans Raccourcis, créer `vinyl LISTEN` avec une seule action, **Reconnaître la musique**.
@@ -255,7 +256,7 @@ Quitter et rouvrir l'app normalement arrête la simulation.
 | `AudioOutputs.swift` | Quitte les sorties audio exclues et gère le mode Vinyle |
 | `MusicPause.swift` | Met Music en pause |
 | `VinylListener.swift` | Écoute le disque et prépare son affichage sur le pad |
-| `VinylScript.swift` | Grise les boutons de Music, ajoute le disque et le bouton de synchronisation |
+| `VinylScript.swift` | Adapte la page en mode Vinyle : pochette agrandie, disque et bouton de synchronisation |
 | `VinylRecord.swift` | Déduit l'album et prévoit la prochaine écoute |
 | `VinylCatalog.swift` | Cherche albums et pochettes dans le catalogue d'Apple |
 | `DustyPadUpdates.swift` | Prévient quand une nouvelle version de dustyPad sort |
