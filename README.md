@@ -108,6 +108,22 @@ Après un branchement, le son revient sur la sortie d'avant. Une nouvelle sortie
 
 Ne marche que si MyPadDock est ouvert. La sortie exclue reste visible dans macOS.
 
+## Écouter une platine vinyle
+
+Facultatif, quand le Mac et une platine partagent le même ampli. Le mode Vinyle met Music en pause et envoie le son
+du Mac ailleurs : sur un casque Bluetooth s'il est connecté, sinon sur les haut-parleurs du Mac. Tant qu'il est actif,
+la sortie de l'ampli est quittée aussitôt, même si elle se reconnecte.
+
+1. Dans Réglages… > Extensions, section **Platine vinyle**, choisir la **Sortie de l'ampli**.
+   Si les prises sont synchronisées, choisir aussi la **Prise de l'ampli** : l'éteindre quitte alors le mode.
+2. Dans Raccourcis, créer `vinyl ON` et `vinyl OFF` avec une seule action, **Ouvrir les URL**, réglée sur
+   `mypaddock://vinyl/on` et `mypaddock://vinyl/off`. Lancer chacun une fois pour accepter l'autorisation.
+3. Dans dustyPad, régler un bouton sur `vinyl ON`, activer « Alterner entre deux actions » et choisir `vinyl OFF`.
+
+En quittant le mode, le son revient sur l'ampli et Music reste en pause. Si l'ampli a été éteint, le son reste où il est.
+Avec **Synchroniser les prises**, le bouton est recalé en même temps que ceux des prises.
+L'entrée de l'ampli (LINE ou PHONO) se change toujours à la main.
+
 ## N'avoir qu'une icône dans la barre des menus
 
 L'icône de dustyPad peut être masquée, par exemple avec Bartender : le bouton **Ouvrir dustyPad** de MyPadDock
@@ -210,7 +226,8 @@ Quitter et rouvrir l'app normalement arrête la simulation.
 | `PressWatcher.swift` | Repère les appuis sur les boutons des prises |
 | `CoverRelay.swift` | Relaie dustyPad en ajoutant l'affichage custom |
 | `SeekScript.swift` | Fait avancer chaque seconde la position du morceau |
-| `AudioOutputs.swift` | Quitte les sorties audio exclues |
+| `AudioOutputs.swift` | Quitte les sorties audio exclues et gère le mode Vinyle |
+| `MusicPause.swift` | Met Music en pause |
 | `DustyPadUpdates.swift` | Prévient quand une nouvelle version de dustyPad sort |
 | `MusicArtwork.swift` | Vérifie que le morceau en cours a une pochette |
 | `MenuBarIcon.swift` | Dessine l'icône de la barre des menus |

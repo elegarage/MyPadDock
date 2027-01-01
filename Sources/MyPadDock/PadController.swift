@@ -56,6 +56,13 @@ final class PadController: ObservableObject {
             }
         }
         plugSync.start(isPaused: { [weak self] in self?.status == .asleep },
+                       vinylState: { [weak self] plugs in
+                           guard let self else { return false }
+                           if let name = Prefs.currentAmpPlug, let isOn = plugs[name] {
+                               self.audioOutputs.ampPlugRead(isOn: isOn)
+                           }
+                           return self.audioOutputs.isVinyl
+                       },
                        log: { [weak self] in self?.log($0) })
 
         coverRelay.start(log: { [weak self] in self?.log($0) })
@@ -146,13 +153,15 @@ final class PadController: ObservableObject {
         attempt(command, id: id, left: attempts, after: delay)
     }
 
-    /// Exécute l'ordre d'une adresse `mypaddock://`. Seule la veille est acceptée : n'importe quelle app peut en ouvrir une.
+    /// Exécute l'ordre d'une adresse `mypaddock://`. Seuls la veille et le mode Vinyle sont acceptés :
+    /// n'importe quelle app peut en ouvrir une.
     func open(_ url: URL) {
-        guard url.scheme?.lowercased() == "mypaddock", url.host() == "sleep" else {
-            log("Adresse inconnue ignorée")
-            return
+        switch (url.scheme?.lowercased(), url.host(), url.path()) {
+        case ("mypaddock", "sleep", _): order(.sleep, reason: "Demande depuis un raccourci", attempts: 1)
+        case ("mypaddock", "vinyl", "/on"): audioOutputs.setVinyl(true)
+        case ("mypaddock", "vinyl", "/off"): audioOutputs.setVinyl(false)
+        default: log("Adresse inconnue ignorée")
         }
-        order(.sleep, reason: "Demande depuis un raccourci", attempts: 1)
     }
 
     private func attempt(_ command: PadClient.Command, id: Int, left: Int, after delay: Double) {

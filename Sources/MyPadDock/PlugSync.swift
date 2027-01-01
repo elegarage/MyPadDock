@@ -4,8 +4,10 @@ import Foundation
 ///
 /// Une prise est suivie quand son bouton dustyPad alterne entre les raccourcis « nom ON » et « nom OFF »,
 /// et que le raccourci « home STATUS » renvoie une ligne « nom=1 » ou « nom=0 ».
+/// Le bouton du mode Vinyle suit la même règle, avec « vinyl ON » et « vinyl OFF » : son état vient de MyPadDock.
 final class PlugSync: ObservableObject {
     static let statusShortcut = "home STATUS"
+    static let vinylName = "vinyl"
     private static let interval = 10.0
 
     @Published private(set) var isRunning = false
@@ -17,12 +19,16 @@ final class PlugSync: ObservableObject {
     private let queue = DispatchQueue(label: "paddock.plugs", qos: .utility)
     private let presses = PressWatcher()
     private var isPaused: () -> Bool = { false }
+    private var vinylState: ([String: Bool]) -> Bool = { _ in false }
     private var log: (String) -> Void = { _ in }
     private var lastProblem: String?
 
-    /// `isPaused` et `log` sont appelés sur le thread principal.
-    func start(isPaused: @escaping () -> Bool, log: @escaping (String) -> Void) {
+    /// `vinylState` reçoit l'état des prises et renvoie celui du mode Vinyle.
+    /// `isPaused`, `vinylState` et `log` sont appelés sur le thread principal.
+    func start(isPaused: @escaping () -> Bool, vinylState: @escaping ([String: Bool]) -> Bool,
+               log: @escaping (String) -> Void) {
         self.isPaused = isPaused
+        self.vinylState = vinylState
         self.log = log
         scheduleNext()
         presses.start { [weak self] in self?.update() }
@@ -70,7 +76,9 @@ final class PlugSync: ObservableObject {
                 presses.ignore(plug.id, isOn: isOn, for: 60)
                 defer { presses.ignore(plug.id, isOn: isOn, for: 2) }
                 try pad.press(plug)
-                report("Bouton \(plug.label) recalé : prise \(isOn ? "allumée" : "éteinte")")
+                report(plug.name == Self.vinylName
+                    ? "Bouton \(plug.label) recalé : mode Vinyle \(isOn ? "activé" : "désactivé")"
+                    : "Bouton \(plug.label) recalé : prise \(isOn ? "allumée" : "éteinte")")
             }
             if lastProblem != nil { report("Prises : lecture rétablie") }
             lastProblem = nil
@@ -94,7 +102,8 @@ final class PlugSync: ObservableObject {
 
     /// Prises dont le bouton est faux, avec leur état réel.
     private func mismatches(_ pad: DustyPad) throws -> [DustyPad.Plug: Bool] {
-        let real = try Self.readPlugs()
+        var real = try Self.readPlugs()
+        real[Self.vinylName] = DispatchQueue.main.sync { vinylState(real) }
         let lit = try pad.litButtons()
         var result: [DustyPad.Plug: Bool] = [:]
         for plug in pad.plugs {

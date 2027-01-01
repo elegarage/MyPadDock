@@ -237,6 +237,7 @@ struct ExtensionSettings: View {
                 }
             }
             AudioOutputSection(outputs: pad.audioOutputs)
+            VinylSection(outputs: pad.audioOutputs, plugs: pad.plugSync)
         }
     }
 }
@@ -300,6 +301,56 @@ private struct AudioOutputSection: View {
         }
         .toggleStyle(.checkbox)
         .disabled(outputs.isAllowed(uid) && !outputs.canExclude(uid))
+    }
+}
+
+/// Mode Vinyle, avec la sortie et la prise de l'ampli.
+private struct VinylSection: View {
+    @ObservedObject var outputs: AudioOutputs
+    let plugs: PlugSync
+
+    @AppStorage(Prefs.syncPlugs) private var syncPlugs = false
+    @AppStorage(Prefs.ampPlug) private var ampPlug = ""
+    @State private var plugNames: [String] = []
+
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding(get: { outputs.isVinyl }, set: { isOn in
+                outputs.setVinyl(isOn)
+                plugs.update()
+            })) {
+                Text("Mode Vinyle")
+                Text("Met Music en pause et envoie le son du Mac ailleurs que sur l'ampli : casque Bluetooth connecté, sinon haut-parleurs.")
+            }
+            .disabled(outputs.amp == nil)
+            Picker("Sortie de l'ampli", selection: Binding(
+                get: { outputs.amp?.uid ?? "" },
+                set: { uid in outputs.setAmp(outputs.available.first { $0.uid == uid }) })) {
+                Text("Choisir…").tag("")
+                ForEach(outputs.available) { Text($0.name).tag($0.uid) }
+                if let amp = outputs.amp, !outputs.available.contains(where: { $0.uid == amp.uid }) {
+                    Text("\(amp.name) (débranchée)").tag(amp.uid)
+                }
+            }
+            .disabled(outputs.isVinyl)
+            if syncPlugs {
+                Picker(selection: $ampPlug) {
+                    Text("Aucune").tag("")
+                    ForEach(plugChoices, id: \.self) { Text($0).tag($0) }
+                } label: {
+                    Text("Prise de l'ampli")
+                    Text("L'éteindre quitte le mode Vinyle.")
+                }
+            }
+        } header: {
+            Text("Platine vinyle")
+        }
+        .onAppear { plugNames = ((try? DustyPad.load().plugs) ?? []).map(\.name).filter { $0 != PlugSync.vinylName } }
+    }
+
+    /// La prise choisie reste proposée même si son bouton a disparu de dustyPad.
+    private var plugChoices: [String] {
+        ampPlug.isEmpty || plugNames.contains(ampPlug) ? plugNames : [ampPlug] + plugNames
     }
 }
 

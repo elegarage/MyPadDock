@@ -4,7 +4,7 @@
 set -e
 cd "${0:A:h}"
 app=build/MyPadDock.app
-version=1.16.0
+version=1.17.0
 
 swift build -c release
 rm -rf "$app"
@@ -32,7 +32,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
   </dict></array>
   <key>NSAppTransportSecurity</key><dict><key>NSAllowsLocalNetworking</key><true/></dict>
   <key>NSAppleEventsUsageDescription</key>
-  <string>MyPadDock vérifie si le morceau en cours a une pochette.</string>
+  <string>MyPadDock vérifie si le morceau en cours a une pochette, et met Music en pause en mode Vinyle.</string>
   <key>NSLocalNetworkUsageDescription</key>
   <string>MyPadDock contacte ton iPad pour l'endormir et le réveiller.</string>
 </dict></plist>

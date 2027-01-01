@@ -10,6 +10,10 @@ enum Prefs {
     static let syncPlugs = "syncPlugs"
     static let autoSyncPlugs = "autoSyncPlugs"
     static let showCover = "showCover"
+    static let ampPlug = "ampPlug"
+    private static let ampUID = "ampOutput"
+    private static let ampLabel = "ampOutputName"
+    private static let vinyl = "vinylMode"
     private static let names = "padNames"
     private static let announced = "announcedDustyPad"
     private static let excluded = "excludedOutputs"
@@ -21,7 +25,7 @@ enum Prefs {
     static func registerDefaults() {
         store.register(defaults: [
             host: "", followVolume: true, volume: "", followSleep: true, syncPlugs: false, autoSyncPlugs: false,
-            showCover: false, followScreenSaver: false,
+            showCover: false, followScreenSaver: false, ampPlug: "",
         ])
     }
 
@@ -35,6 +39,26 @@ enum Prefs {
     static var excludedOutputs: [String: String] {
         get { store.dictionary(forKey: excluded) as? [String: String] ?? [:] }
         set { store.set(newValue, forKey: excluded) }
+    }
+
+    /// Sortie audio reliée à l'ampli, évitée en mode Vinyle.
+    static var ampOutput: (uid: String, name: String)? {
+        get { store.string(forKey: ampUID).map { ($0, store.string(forKey: ampLabel) ?? $0) } }
+        set {
+            store.set(newValue?.uid, forKey: ampUID)
+            store.set(newValue?.name, forKey: ampLabel)
+        }
+    }
+
+    /// Conservé pour retrouver le mode après un redémarrage de MyPadDock.
+    static var isVinyl: Bool {
+        get { store.bool(forKey: vinyl) }
+        set { store.set(newValue, forKey: vinyl) }
+    }
+
+    /// Nom de la prise de l'ampli dans « home STATUS », ou `nil` si elle n'est pas choisie.
+    static var currentAmpPlug: String? {
+        store.string(forKey: ampPlug).flatMap { $0.isEmpty ? nil : $0 }
     }
 
     /// Noms choisis pour les batteries affichées sur le pad, par nom d'appareil.
