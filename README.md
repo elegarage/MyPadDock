@@ -149,6 +149,10 @@ quand le pad n'est pas affiché. macOS montre alors le point orange du micro et 
 Le bouton ⟳ du bloc du titre lance une écoute tout de suite, par exemple après un changement de disque.
 Il tourne pendant chaque écoute.
 
+Il arrive que le service de reconnaissance de macOS, `shazamd`, se bloque et refuse toutes les écoutes ; Raccourcis parle alors
+de conditions de réseau. MyPadDock le détecte après deux refus espacés d'environ 30 s, force son redémarrage et réessaie une fois. À la main :
+`killall -9 shazamd`.
+
 Le micro du MacBook est coupé quand le capot est fermé. Shazam reçoit une empreinte du son, et le catalogue d'Apple
 l'artiste et le titre.
 

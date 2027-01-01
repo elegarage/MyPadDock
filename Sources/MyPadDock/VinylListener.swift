@@ -32,6 +32,10 @@ final class VinylListener: ObservableObject {
     private static let missDelays = [30.0, 60, 120, 180, 180, 180, 180, 180, 180, 600]
     /// Écoutes sans résultat avant d'effacer le morceau affiché.
     private static let maxMisses = 3
+    /// Une vraie écoute dure au moins 4 s : plus court, macOS l'a refusée.
+    private static let refusalTime = 2.0
+    /// Durée du blocage avant d'agir, pour ne pas couper une écoute lancée ailleurs : aucune ne dépasse 25 s.
+    private static let refusalDelay = 28.0
 
     /// Range le morceau affiché dans une playlist.
     let adder = PlaylistAdder()
@@ -48,6 +52,10 @@ final class VinylListener: ObservableObject {
     private var record = VinylRecord()
     private var misses = 0
     private var hasFailed = false
+    /// Date du premier refus de la série en cours.
+    private var refusedSince: Date?
+    /// Vrai après un déblocage, jusqu'à la prochaine écoute acceptée : un seul essai par série.
+    private var hasUnblocked = false
     private var lastPadRequest = Date.distantPast
     private var isWaitingForPad = false
     /// Change à chaque arrêt : une écoute plus ancienne est alors ignorée.
@@ -74,6 +82,8 @@ final class VinylListener: ObservableObject {
         record = VinylRecord()
         misses = 0
         hasFailed = false
+        refusedSince = nil
+        hasUnblocked = false
         isWaitingForPad = false
         let listens = isVinyl && Prefs.recognizesVinyl
         show(isVinyl ? Display(artist: listens ? "Écoute en cours…" : "") : nil, cover: nil)
@@ -175,10 +185,23 @@ final class VinylListener: ObservableObject {
         defer { if id == session { isListening = false } }
 
         guard case .success(let text) = result, let song = VinylSong(text: text) else {
-            if case .failure(let error) = result { failed(error.message) }
+            if case .failure(let error) = result {
+                failed(error.message)
+                if end.timeIntervalSince(begin) < Self.refusalTime {
+                    if await unblock(since: begin) {
+                        if id == session { schedule(after: 1) }
+                        return
+                    }
+                    guard id == session else { return }
+                    missed()
+                    return
+                }
+            }
+            accepted()
             missed()
             return
         }
+        accepted()
         misses = 0
         hasFailed = false
 
@@ -197,6 +220,49 @@ final class VinylListener: ObservableObject {
                          isHeard: true, duration: next.duration.map { Int($0) }), cover: image)
         }
         schedule(after: next.delay(at: Date()))
+    }
+
+    private func accepted() {
+        refusedSince = nil
+        hasUnblocked = false
+    }
+
+    /// Redémarre le service de reconnaissance de macOS s'il refuse les écoutes depuis un moment.
+    ///
+    /// Il lui arrive de croire sans fin qu'une écoute est en cours. Il ignore alors un arrêt normal, d'où l'arrêt forcé ;
+    /// macOS le relance à l'écoute suivante. Renvoie vrai s'il faut réessayer.
+    @MainActor private func unblock(since begin: Date) async -> Bool {
+        let first = refusedSince ?? begin
+        refusedSince = first
+        guard !hasUnblocked, begin.timeIntervalSince(first) >= Self.refusalDelay else { return false }
+        let isDone = await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .utility).async {
+                // Un raccourci supprimé échoue aussi vite : le service n'y est pour rien.
+                let names = Self.output("/usr/bin/shortcuts", ["list"])?.components(separatedBy: "\n") ?? []
+                continuation.resume(returning: names.contains(Self.shortcut)
+                    && Self.output("/usr/bin/killall", ["-9", "shazamd"]) != nil)
+            }
+        }
+        guard isDone else { return false }
+        hasUnblocked = true
+        refusedSince = nil
+        log("Platine vinyle : reconnaissance bloquée, service shazamd redémarré")
+        return true
+    }
+
+    /// Bloquant. Renvoie la sortie de la commande, ou `nil` si elle a échoué.
+    private static func output(_ path: String, _ arguments: [String]) -> String? {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: path)
+        process.arguments = arguments
+        let pipe = Pipe()
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = pipe
+        process.standardError = FileHandle.nullDevice
+        guard (try? process.run()) != nil else { return nil }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return process.terminationStatus == 0 ? String(decoding: data, as: UTF8.self) : nil
     }
 
     private func cover(for album: VinylAlbum?) async -> (key: String, image: Data)? {
