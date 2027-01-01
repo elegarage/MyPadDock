@@ -114,11 +114,16 @@ final class VinylListener: ObservableObject {
         return try? JSONSerialization.data(withJSONObject: ["now_playing": answer])
     }
 
-    /// Ajoute le morceau reconnu à sa playlist, ou l'en retire. Sans effet si aucun morceau n'est reconnu.
-    func changePlaylist(removes: Bool) {
+    /// Ajoute le morceau reconnu à la playlist. Sans effet si aucun morceau n'est reconnu.
+    func addToPlaylist() {
         guard let display = lock.withLock({ self.display }), display.isHeard else { return }
-        let song = VinylSong(artist: display.artist, title: display.title)
-        if removes { adder.remove(song) } else { adder.add(song, album: display.album) }
+        adder.add(VinylSong(artist: display.artist, title: display.title), album: display.album)
+    }
+
+    /// Retire le morceau reconnu de la playlist. Sans effet si le disque est passé à un autre titre depuis la confirmation.
+    func removeFromPlaylist(_ title: String) {
+        guard let display = lock.withLock({ self.display }), display.isHeard, display.title == title else { return }
+        adder.remove(VinylSong(artist: display.artist, title: display.title))
     }
 
     /// Écoute tout de suite, à la demande du pad ou des réglages. Sans effet si une écoute est déjà en cours.

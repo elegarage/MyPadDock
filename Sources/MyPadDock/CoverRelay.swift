@@ -214,7 +214,12 @@ final class CoverRelay: ObservableObject {
                 respond(to: client, status: "401 Unauthorized", body: Data())
                 return
             }
-            vinyl.changePlaylist(removes: request[1].hasPrefix(PlaylistScript.removePath))
+            if request[1].hasPrefix(PlaylistScript.removePath) {
+                let items = URLComponents(string: request[1])?.queryItems
+                if let title = items?.first(where: { $0.name == PlaylistScript.trackParameter })?.value { vinyl.removeFromPlaylist(title) }
+            } else {
+                vinyl.addToPlaylist()
+            }
             respond(to: client, status: "200 OK", type: "application/json", body: Data("{}".utf8))
             return
         }

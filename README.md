@@ -158,7 +158,7 @@ l'artiste et le titre.
 ## Ajouter un morceau à une playlist
 
 En mode Vinyle, un bouton **+** à côté du titre range le morceau reconnu dans une playlist de Music.
-Une coche montre qu'il y est déjà : un appui l'en retire, sans toucher à la bibliothèque. Une croix signale un échec,
+Une coche montre qu'il y est déjà : un appui propose de l'en retirer, avec **Retirer** ou **Garder**, sans toucher à la bibliothèque. Une croix signale un échec,
 détaillé dans le journal : un appui réessaie.
 
 1. Dans Réglages… > Extensions, section **Platine vinyle**, choisir la playlist sous **Ajouter à une playlist**.
